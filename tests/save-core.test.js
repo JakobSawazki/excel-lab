@@ -22,6 +22,40 @@ function load() {
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const done = { completed: true, teacherChecked: true, masteryPassed: true, checks: [true, true, true] };
 
+test("PDF- und Lesestatus bleiben beim Speichern und Laden am richtigen Ort", () => {
+  const { core } = load();
+  const profile = core.normalizeProfile({ name: "tes.pro", progress: {
+    "l1-1": done,
+    "l1-2": { summaryDownloaded: true, summaryRead: true },
+    "l1-3": { summaryRead: true }
+  } });
+  const { progress } = core.prepareImport(plain(core.buildPayload(profile, "0.36.0")));
+  assert.equal(progress["l1-1"].completed, true);
+  assert.equal(progress["l1-1"].summaryRead, undefined);
+  assert.equal(progress["l1-2"].summaryDownloaded, true);
+  assert.equal(progress["l1-2"].summaryRead, true);
+  assert.equal(progress["l1-3"].summaryRead, undefined);
+});
+
+test("Merkzettel bleiben in Speicherdateien erhalten und ältere Stände fragen vor dem Ersetzen nach", () => {
+  const { core } = load();
+  const chapterNotes = { 1: ["Mengen formatieren", '0 "Flaschen"', ""], 4: ["Diagramme auswählen", "", "Achsen beschriften"] };
+  const profile = core.normalizeProfile({ id: "note-test", name: "tes.pro", className: "WGW EK1",
+    chapterNotes: { ...chapterNotes, 9: ["Kein Kapitel"], 2: [" ", 42] } });
+  assert.deepEqual(plain(profile.chapterNotes), chapterNotes);
+  const payload = core.buildPayload(profile, "0.35.1");
+  assert.deepEqual(plain(core.prepareImport(plain(payload)).chapterNotes), chapterNotes);
+
+  const olderPayload = plain(payload);
+  delete olderPayload.profile.chapterNotes;
+  const state = { profiles: [profile] };
+  assert.equal(core.mergeImport(state, olderPayload, message => {
+    assert.match(message, /Excel-Merkzetteln/);
+    return false;
+  }), "cancelled");
+  assert.deepEqual(plain(state.profiles[0].chapterNotes), chapterNotes);
+});
+
 test("Umbenennung in EP: alte Feldnamen und gespeicherte Anlässe verlustfrei beibehalten", () => {
   const { core } = load();
   const entries = [

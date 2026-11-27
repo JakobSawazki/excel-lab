@@ -13,6 +13,10 @@
 .lesson-workbook p { margin:0 0 .45rem; }
 .lesson-workbook p:last-child { margin-bottom:0; }
 .bonus-workbook { padding:.65rem .85rem; border-left:3px solid var(--green); background:var(--surface); }
+.lesson-summary-card { margin:1rem 0; padding:1rem; border:1px solid var(--line-strong); border-inline-start:3px solid var(--green); border-radius:10px; background:var(--surface); }
+.lesson-summary-card h3 { margin:0 0 .4rem; }
+.lesson-summary-card button { width:100%; }
+.lesson-summary-card [data-summary-status]:empty { display:none; }
 .task-list > .task-focus { border-inline-start:3px solid var(--green); background:color-mix(in srgb,var(--green) 9%,var(--surface)); }
 .task-focus ol { margin:.5rem 0; padding-inline-start:1.25rem; }
 .lesson-workspace-actions { display:flex; flex-wrap:wrap; gap:.6rem; }

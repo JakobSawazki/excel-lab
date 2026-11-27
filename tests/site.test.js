@@ -143,7 +143,16 @@ test("Keine Originalmaterialien, Lösungen oder Arbeitsordner im Git-Index", (t)
   for (const file of tracked) {
     assert.doesNotMatch(file, /^(materialien|\.tmp)\//, file);
     assert.doesNotMatch(file, /desktop\.ini$/i, file);
-    assert.doesNotMatch(file, /\.(xlsx|docx|m4v|mp4|pdf)$/i, file);
+    assert.doesNotMatch(file, /\.(xlsx|docx|m4v|mp4)$/i, file);
+    if (/\.pdf$/i.test(file)) assert.match(file, /^assets\/merkblaetter\/l[1-4]-[1-8]\.pdf$/, file);
+  }
+});
+
+test("Jede Lerneinheit hat ein eigenes öffentliches PDF-Merkblatt", () => {
+  for (const lesson of loadContent().lessons) {
+    const pdf = fs.readFileSync(require("node:path").join(root, "assets", "merkblaetter", `${lesson.id}.pdf`));
+    assert.equal(pdf.subarray(0, 5).toString(), "%PDF-", lesson.code);
+    assert.ok(pdf.length > 10_000, lesson.code);
   }
 });
 

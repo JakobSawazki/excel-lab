@@ -1,0 +1,299 @@
+{
+  "l1-1": {
+    "goal": "Plane eine Getränkeliste und berechne den Einkauf.",
+    "steps": [
+      "Eine Zeile pro Getränk, eine Spalte pro Information: Getränk, Preis, Menge, Gesamtpreis.",
+      "Schreibe die Überschriften in Zeile 1, darunter beginnen direkt die Daten.",
+      "Gib Preis und Menge als Zahlen ein. Die Summe steht unter den Positionspreisen."
+    ],
+    "formula": "=B2*C2    und    =SUMME(D2:D6)",
+    "example": "0,80 € mal 12 Flaschen ergibt 9,60 € für diese Sorte. SUMME addiert die Preise aller Sorten.",
+    "check": "Ändere eine Menge. Ändern sich der Positionspreis und die Gesamtsumme?"
+  },
+  "l1-2": {
+    "goal": "Berechne das Budget für einen Kundenworkshop.",
+    "steps": [
+      "Beginne jede Formel mit =. Nutze Zelladressen für Werte, die sich ändern können.",
+      "Rechne mit +, -, * und /. Klammern geben eine andere Reihenfolge vor.",
+      "Berechne erst die Positionen, danach die Bestellung, den Preis pro Person und das Restbudget."
+    ],
+    "formula": "=D9+B11-B12    und    =D13/B15",
+    "example": "Material 80 €, Lieferung 10 €, Rabatt 5 €: Die Bestellung kostet 85 €. Bei 10 Personen sind das 8,50 € je Person.",
+    "check": "Erhöhe testweise die Materialmenge. Welche Ergebnisse ändern sich?"
+  },
+  "l1-3": {
+    "goal": "Mache deine Getränkeliste lesbar und behalte die Rechenwerte.",
+    "steps": [
+      "Hebe Überschriften und Summenzeile mit Schrift, Farbe oder Rahmen hervor.",
+      "Markiere Preise und wähle das Währungsformat mit zwei Nachkommastellen.",
+      "Markiere C2:C6. Drücke Strg + 1, wähle Zahlen > Benutzerdefiniert und gib den Formatcode unter Typ ein."
+    ],
+    "formula": "0 \"Flaschen\"",
+    "example": "In der Zelle steht 12 Flaschen. In der Bearbeitungsleiste steht 12. Excel kann mit der Menge weiterrechnen.",
+    "check": "Prüfe, ob eine Preisformel nach der Formatierung dasselbe Ergebnis liefert."
+  },
+  "l1-4": {
+    "goal": "Kopiere Rechenregeln in weitere Zeilen.",
+    "steps": [
+      "Eine relative Zelladresse folgt beim Kopieren der Richtung und Entfernung.",
+      "Ziehe das Ausfüllkästchen am rechten unteren Rand der Formelzelle nach unten.",
+      "Prüfe die erste und letzte Formel sowie den Bereich der Gesamtsumme."
+    ],
+    "formula": "=B2*C2 in D2  /  =B3*C3 in D3",
+    "example": "Beim Kopieren um eine Zeile bleiben B und C gleich. Aus Zeile 2 wird Zeile 3.",
+    "check": "Füge ein Getränk hinzu. Umfasst SUMME auch dessen Position?"
+  },
+  "l1-5": {
+    "goal": "Baue eine Tabelle auf, die auch bei Änderungen übersichtlich bleibt.",
+    "steps": [
+      "Jede Person gehört in eine eigene Zeile. Trenne Namen, Zahlungen und Berechnungen in Spalten.",
+      "Ein Beitrag, der für alle gilt, kann zentral in einer Zelle stehen.",
+      "Prüfe an vollständiger Zahlung und Teilzahlung, ob der offene Betrag plausibel ist."
+    ],
+    "formula": "=D2-E2",
+    "example": "Bei 20 € Kostenbeitrag und 12 € Zahlung sind 8 € offen. Bei 20 € Zahlung bleibt 0 € offen.",
+    "check": "Ändere den zentralen Beitrag. Werden alle offenen Beträge neu berechnet?"
+  },
+  "l1-6": {
+    "goal": "Übertrage bekannte Rechenregeln auf kaufmännische Fälle.",
+    "steps": [
+      "Trenne Eingaben, Rechenweg und Ergebnis. Gib Einheiten an.",
+      "Zerlege längere Berechnungen in nachvollziehbare Schritte.",
+      "Prüfe mit einfachen Testwerten. Nutze die Formelansicht, um Zellbezüge zu besprechen."
+    ],
+    "formula": "=B2+C2*D2",
+    "example": "Beim Tarifvergleich sind B2 der Grundpreis, C2 die Zusatzminuten und D2 der Preis je Zusatzminute. Bei null Zusatzminuten bleibt der Grundpreis.",
+    "check": "Was ändert sich, wenn jede Zusatzminute doppelt so viel kostet?"
+  },
+  "l2-1": {
+    "goal": "Lass Excel Bezüge beim Kopieren automatisch anpassen.",
+    "steps": [
+      "Adressen ohne Dollarzeichen sind relativ.",
+      "Beim Kopieren nach unten verändert Excel die Zeilennummer; nach rechts die Spalte.",
+      "Kontrolliere die kopierte Formel in der Bearbeitungsleiste."
+    ],
+    "formula": "=D6*E6 → =D7*E7",
+    "example": "Eine Zeile tiefer multipliziert Excel die Werte derselben Spalten aus Zeile 7.",
+    "check": "Welche Formel entsteht, wenn du =D6*E6 eine Spalte nach rechts kopierst?"
+  },
+  "l2-2": {
+    "goal": "Halte einen gemeinsamen Eingabewert beim Kopieren fest.",
+    "steps": [
+      "Mit $ vor Spalte und Zeile bleibt eine Adresse immer gleich.",
+      "F4 wechselt beim Bearbeiten eines Zellbezugs zwischen den Varianten.",
+      "Lass zeilenbezogene Eingaben relativ, wenn sie beim Kopieren mitwandern sollen."
+    ],
+    "formula": "=D6*E6+$B$3",
+    "example": "Eine Zeile tiefer wird daraus =D7*E7+$B$3. Der Zuschlag kommt weiterhin aus B3.",
+    "check": "Ändere den Zuschlag in B3. Welche Zeilen reagieren?"
+  },
+  "l2-3": {
+    "goal": "Fixiere gezielt die Zeile oder Spalte und benenne feste Werte.",
+    "steps": [
+      "D$4 fixiert die Zeile 4. $C7 fixiert die Spalte C.",
+      "Prüfe gemischte Bezüge beim Kopieren nach unten und nach rechts.",
+      "Ein benannter Wert wie Festgehalt macht eine Formel leichter lesbar."
+    ],
+    "formula": "=D$4*$C7+$B7    und    =F6+Festgehalt",
+    "example": "Eine Zeile tiefer bleibt D$4 fest, $C7 und $B7 rücken auf Zeile 8. Festgehalt verweist auf die benannte Zelle.",
+    "check": "Welche Adresse entsteht aus D$4 eine Spalte weiter rechts?"
+  },
+  "l2-4": {
+    "goal": "Fasse einen Zahlenbereich in vier Kennzahlen zusammen.",
+    "steps": [
+      "SUMME addiert die Zahlen. MITTELWERT berechnet den Durchschnitt.",
+      "MIN liefert den kleinsten Wert, MAX den größten.",
+      "Der Doppelpunkt umfasst alle Zellen vom ersten bis zum letzten Bezug."
+    ],
+    "formula": "=SUMME(C6:C11)    und    =MITTELWERT(C6:C11)",
+    "example": "Stehen im ausgewerteten Bereich nur 3, 5 und 7, ist die Summe 15, der Mittelwert 5, das Minimum 3 und das Maximum 7.",
+    "check": "Kontrolliere, ob dein Bereich Kopfzeile und Summenzeile auslässt."
+  },
+  "l2-5": {
+    "goal": "Nutze Kennzahlen zum Vergleich von Angeboten und Abrechnungen.",
+    "steps": [
+      "Berechne erst vergleichbare Gesamtwerte je Fall.",
+      "Nutze MIN und MAX zum Finden des kleinsten und größten Werts.",
+      "Lies zum Ergebnis auch die zugehörige Zeile. Bei Gleichstand können mehrere Fälle passen."
+    ],
+    "formula": "=MIN(D7:D9)    und    =MAX(D7:D9)",
+    "example": "Bei 440 €, 510 € und 475 € ist 440 € das günstigste und 510 € das teuerste Angebot.",
+    "check": "Ändere einen Preis. Stimmen Kennzahl und zugehöriges Angebot noch überein?"
+  },
+  "l3-1": {
+    "goal": "Lass Excel abhängig von einer Bedingung entscheiden.",
+    "steps": [
+      "WENN hat drei Teile: Prüfung; Wert bei WAHR; Wert bei FALSCH.",
+      "Schreibe auszugebenden Text in Anführungszeichen.",
+      "Teste auch genau den Grenzwert. < und <= behandeln ihn unterschiedlich."
+    ],
+    "formula": "=WENN(B2<18;\"Jugend\";\"Erwachsener\")",
+    "example": "Bei 17 erscheint Jugend. Bei 18 ist B2<18 falsch und es erscheint Erwachsener.",
+    "check": "Welche Ausgabe ergibt sich bei 18, wenn du < durch <= ersetzt?"
+  },
+  "l3-2": {
+    "goal": "Bilde mehrere Gruppen und gewinne Jahreswerte aus Datumsangaben.",
+    "steps": [
+      "JAHR liefert die Jahreszahl aus einem echten Excel-Datum.",
+      "Eine verschachtelte WENN-Formel prüft Fälle nacheinander; ordne die Grenzen logisch.",
+      "Stichtagsalter und Differenz zweier Jahreszahlen können sich unterscheiden."
+    ],
+    "formula": "=JAHR(B4)    /    =WENN(C4<=12;\"Kind\";WENN(C4<18;\"Jugend\";\"Erwachsener\"))",
+    "example": "Bei 12 greift der erste Fall, bei 13 bis 17 der zweite und ab 18 der dritte.",
+    "check": "Teste 12, 13, 17 und 18. Ist jede Ausgabe eindeutig?"
+  },
+  "l3-3": {
+    "goal": "Zähle passende Zeilen oder addiere nur deren Werte.",
+    "steps": [
+      "ZÄHLENWENN zählt Zeilen, die das Kriterium erfüllen.",
+      "SUMMEWENN prüft den Kriterienbereich und addiert passende Zellen aus dem Summenbereich.",
+      "Beide Bereiche müssen dieselben Zeilen abdecken. Fixiere sie beim Kopieren."
+    ],
+    "formula": "=SUMMEWENN($E$10:$E$22;D27;$F$10:$F$22)",
+    "example": "Excel prüft die Kategorie in Spalte E gegen D27 und addiert nur passende Beträge aus F.",
+    "check": "Was erhältst du für dieselbe Kategorie mit ZÄHLENWENN?"
+  },
+  "l3-4": {
+    "goal": "Hebe Zellen automatisch hervor, wenn sie eine Regel erfüllen.",
+    "steps": [
+      "Markiere den Zielbereich und öffne Start > Bedingte Formatierung.",
+      "Formuliere die Regel und wähle eine erkennbare Formatierung.",
+      "Die Regel reagiert auf neue Werte. Eine manuell vergebene Farbe tut das nicht."
+    ],
+    "formula": "Regel: Zellwert ist gleich Ja  →  grüne Füllung",
+    "example": "Ändere den Zellinhalt von Nein auf Ja. Excel zeigt sofort die grüne Füllung.",
+    "check": "Kontrolliere unter Regeln verwalten, auf welche Zellen die Regel angewendet wird."
+  },
+  "l3-5": {
+    "goal": "Schlage einen Schlüssel exakt nach und erkenne fehlende Treffer.",
+    "steps": [
+      "SVERWEIS sucht in der ersten Spalte des Suchbereichs.",
+      "Der Spaltenindex zählt ab der linken Spalte des Suchbereichs. FALSCH verlangt einen exakten Treffer.",
+      "ISTNV erkennt gezielt einen fehlenden Treffer (#NV)."
+    ],
+    "formula": "=SVERWEIS(G2;$D$2:$E$4;2;FALSCH)",
+    "example": "Excel sucht den Schlüssel aus G2 in D2:D4 und gibt den passenden Wert aus E zurück.",
+    "check": "Teste einen vorhandenen und einen unbekannten Artikelschlüssel."
+  },
+  "l3-6": {
+    "goal": "Runde Rechenwerte und verwende Listen von anderen Tabellenblättern.",
+    "steps": [
+      "RUNDEN verändert den berechneten Wert. Ein Anzeigeformat ändert nur die Darstellung.",
+      "Blattname und Ausrufezeichen verbinden einen Bezug mit einem anderen Tabellenblatt.",
+      "Wähle bei eindeutigen Schlüsseln die exakte Suche mit FALSCH."
+    ],
+    "formula": "=RUNDEN(A2;2)    /    'Artikelpreise'!$A$2:$C$4",
+    "example": "Aus 2,345 wird 2,35. Der zweite Ausdruck verweist auf die feste Suchliste im Blatt Artikelpreise.",
+    "check": "Prüfe die Rundung an einem Grenzwert und den Verweis an einem bekannten Schlüssel."
+  },
+  "l3-7": {
+    "goal": "Finde eine Eingabe, die ein vorgegebenes Ergebnis liefert.",
+    "steps": [
+      "Die Zielzelle enthält eine Formel, die von der veränderbaren Zelle abhängt.",
+      "Öffne Daten > Was-wäre-wenn-Analyse > Zielwertsuche.",
+      "Gib Zielzelle, Zielwert und veränderbare Zelle an. Prüfe, ob das Ergebnis praktisch sinnvoll ist."
+    ],
+    "formula": "D2 enthält =B2*C2  /  Zielwert: 120  /  veränderbar: C2",
+    "example": "Steht in B2 der Preis 8 €, sucht Excel 15 als passende Menge.",
+    "check": "Wäre eine berechnete Menge von 15,3 Stück direkt verwendbar?"
+  },
+  "l3-8": {
+    "goal": "Verbinde Regeln, Nachschlagen und Testen in einer Auswertung.",
+    "steps": [
+      "Trenne Eingaben, Regeln und Ergebnisse auf klar benannten Blättern.",
+      "Nutze WENN für Entscheidungen und eine passende Verweismethode für Listen oder Staffeln.",
+      "Prüfe Grenzwerte, fehlende Schlüssel sowie Werte knapp unter und über einer Grenze."
+    ],
+    "formula": "=WENN(B2<50000;C2;D2)",
+    "example": "Bei 49.999 wird C2 gewählt. Bei 50.000 gilt bereits der Satz aus D2.",
+    "check": "Protokolliere einen Grenzfall mit erwartetem und tatsächlich berechnetem Ergebnis."
+  },
+  "l4-1": {
+    "goal": "Vergleiche Kategorien in einem Säulendiagramm.",
+    "steps": [
+      "Markiere Kategorien und Einzelwerte. Lass die Gesamtsumme weg, wenn sie keine Kategorie ist.",
+      "Wähle Einfügen > Säule > Gruppierte Säule. Gib dem Diagramm einen aussagekräftigen Titel.",
+      "Starte die Werteachse für Größenvergleiche bei null. Gib Einheiten an."
+    ],
+    "formula": "Aktion A: 18  /  Aktion B: 25  /  Aktion C: 12",
+    "example": "Die Säule zu B ist am höchsten. Der Abstand zu A beträgt 7.",
+    "check": "Prüfe, ob Titel und Achsen ohne Blick auf die Tabelle verständlich sind."
+  },
+  "l4-2": {
+    "goal": "Zeige eine Rangfolge mit horizontalen Balken.",
+    "steps": [
+      "Balken eignen sich für Rangfolgen und lange Kategorienamen.",
+      "Sortiere die Werte für eine gut erkennbare Reihenfolge. Prüfe die Achsenreihenfolge im Diagramm.",
+      "Starte die Werteachse bei null, damit Balkenlängen vergleichbar bleiben."
+    ],
+    "formula": "Anmeldungen: Theater 24  /  Robotik 19  /  Schach 12",
+    "example": "Die längste Linie in der Rangfolge ist der Balken zu Theater. Theater hat fünf Anmeldungen mehr als Robotik.",
+    "check": "Ist der höchste Wert sofort sichtbar? Sind alle Namen vollständig lesbar?"
+  },
+  "l4-3": {
+    "goal": "Zeige eine Entwicklung über mehrere Zeitpunkte.",
+    "steps": [
+      "Ordne die Zeitpunkte chronologisch und platziere sie auf der horizontalen Achse.",
+      "Markiere Werte und Zeitpunkte und wähle das Liniendiagramm.",
+      "Lies sowohl Anfang und Ende als auch die Änderungen zwischen den Punkten."
+    ],
+    "formula": "April: 30  /  Mai: 42  /  Juni: 36 Ausleihen",
+    "example": "Die Linie steigt von April bis Mai und fällt danach. Im Juni liegen die Ausleihen dennoch über April.",
+    "check": "Ist eine Verbindung der Daten sinnvoll, wenn die Kategorien keine Zeitreihe bilden?"
+  },
+  "l4-4": {
+    "goal": "Zeige Anteile an einem gemeinsamen Ganzen.",
+    "steps": [
+      "Verwende ein Kreisdiagramm für eine Reihe mit nichtnegativen Teilwerten.",
+      "Nimm das Ganze nicht als zusätzliches Segment auf. Teilwert geteilt durch Gesamtwert ergibt den Anteil.",
+      "Beschrifte die Segmente mit Namen und Prozentwerten."
+    ],
+    "formula": "Getränke: 30 € von 120 €  →  30/120 = 25 %",
+    "example": "Getränke belegen ein Viertel des Kreises. Alle Teile zusammen ergeben 100 % bis auf Rundung.",
+    "check": "Was passiert mit der Aussage, wenn du 120 € als eigenes Segment mit einzeichnest?"
+  },
+  "l4-5": {
+    "goal": "Wähle den passenden Untertyp für mehrere Datenreihen.",
+    "steps": [
+      "Gruppiert: einzelne Werte innerhalb einer Kategorie vergleichen.",
+      "Gestapelt: Gesamtwerte und Beiträge der Reihen gemeinsam zeigen.",
+      "100 % gestapelt: Zusammensetzungen als Anteile vergleichen, auch bei ungleichen Summen."
+    ],
+    "formula": "Team A: 20 von 40  /  Team B: 30 von 60",
+    "example": "B hat mehr Fälle. In beiden Teams beträgt der Anteil 50 %. Im 100-%-Diagramm sind diese Anteile gleich hoch.",
+    "check": "Welchen Untertyp verwendest du, wenn absolute Gesamtmengen wichtig sind?"
+  },
+  "l4-6": {
+    "goal": "Untersuche den Zusammenhang zwischen zwei Zahlenwerten.",
+    "steps": [
+      "Ordne jedem X-Wert einen passenden Y-Wert zu. Nutze ein Punktdiagramm.",
+      "Beschrifte beide Achsen mit Größen und Einheiten.",
+      "Eine Trendlinie beschreibt eine Annäherung. Streuung und Ausreißer bleiben sichtbar."
+    ],
+    "formula": "X: Lernzeit in Stunden  /  Y: erreichte Punkte",
+    "example": "Ein ansteigender Trend zeigt, dass mehr Lernzeit in diesen Daten oft mit höheren Punktzahlen einhergeht.",
+    "check": "Weist eine ansteigende Trendlinie bereits eine Ursache nach?"
+  },
+  "l4-7": {
+    "goal": "Wähle für eine betriebliche Fragestellung ein passendes Diagramm.",
+    "steps": [
+      "Klär zuerst, ob du Kategorien, Entwicklungen oder Anteile zeigen willst.",
+      "Wähle vergleichbare Daten und gib Zeitraum sowie Einheit an.",
+      "Beschrifte das Diagramm mit der Aussage, die geprüft werden soll."
+    ],
+    "formula": "Umsatz nach Filiale → Balken  /  Monatsumsatz → Linie",
+    "example": "Ein Balken macht Filialen vergleichbar. Eine Linie zeigt, wann der Monatsumsatz steigt oder fällt.",
+    "check": "Sind für deinen Filialvergleich alle Umsätze aus demselben Zeitraum?"
+  },
+  "l4-8": {
+    "goal": "Nutze Messreihen, um Verläufe zu verstehen und Prognosen einzuordnen.",
+    "steps": [
+      "Prüfe Einheiten und Zeitabstände, bevor du Messwerte vergleichst.",
+      "Nutze das Punktdiagramm für numerische Zeitwerte und wähle ein zum Verlauf passendes Modell.",
+      "Kumuliere Teilstrecken mit einem Bereich, dessen Beginn fix bleibt und dessen Ende mitwandert."
+    ],
+    "formula": "=SUMME($B$2:B2)    /    v = Streckenänderung / Zeitänderung",
+    "example": "Die kopierte Formel summiert in jeder Zeile alle Strecken ab B2 bis zur aktuellen Zeile.",
+    "check": "Warum wird eine Prognose unsicherer, je weiter sie über die Messwerte hinausgeht?"
+  }
+}

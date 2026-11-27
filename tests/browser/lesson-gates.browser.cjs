@@ -85,6 +85,17 @@ assert.equal(lessons.length, 27);
           for (const input of await page.locator('[data-page-check]').all()) await input.check();
           await complete(); assert.equal((await read()).completed, false, 'teacher confirmation missing');
           await page.locator('#page-teacher-check').check();
+          const summaryRead = page.locator('[data-summary-read]');
+          assert.equal(await summaryRead.isDisabled(), true, 'confirmation must wait for download');
+          await complete(); assert.equal((await read()).completed, false, 'PDF download missing');
+          const [download] = await Promise.all([
+            page.waitForEvent('download'), page.locator('[data-summary-download]').click()
+          ]);
+          assert.match(download.suggestedFilename(), /^Excel-Lab-L[1-4]\.[1-8]-Merkblatt\.pdf$/);
+          assert.equal((await fs.promises.readFile(await download.path())).subarray(0, 5).toString(), '%PDF-');
+          await complete(); assert.equal((await read()).completed, false, 'PDF reading confirmation missing');
+          await summaryRead.check();
+          assert.equal((await read()).summaryRead, true);
           await complete(); assert.equal((await read()).completed, true);
           assert.match(await page.locator('#lesson-points-status').innerText(), /100 von 100/);
           assert.equal(await page.locator('#next-lesson-link').getAttribute('aria-disabled'), 'false');

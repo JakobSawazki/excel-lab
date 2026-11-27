@@ -6,7 +6,7 @@
   // Hier stehen Dateiformat, Bereinigung eines Profils, XP-Berechnung,
   // Dateiname, „Zuletzt gespeichert“ und das Übernehmen einer Datei. Die
   // Seiten (app.js, lesson-save.js) kümmern sich nur um Anzeige und Meldungen.
-  const lessons = window.EXCEL_LAB_CONTENT?.lessons;
+  const { lessons, stages } = window.EXCEL_LAB_CONTENT || {};
   if (!Array.isArray(lessons)) return;
 
   const FORMAT = 1;
@@ -17,6 +17,17 @@
   const STATE_KEY = "excelLab.state.v1";
   const IMPORT_BACKUP_KEY = "excelLab.importBackup.v1";
   const nagold = () => window.EXCEL_LAB_NAGOLD || null;
+  const NOTE_LIMIT = 500;
+
+  function normalizeChapterNotes(notes) {
+    return Object.fromEntries((stages || []).flatMap(({ id }) => {
+      const entry = notes?.[id];
+      if (!Array.isArray(entry)) return [];
+      const lines = [0, 1, 2].map(index => typeof entry[index] === "string"
+        ? entry[index].slice(0, NOTE_LIMIT) : "");
+      return lines.some(line => line.trim()) ? [[id, lines]] : [];
+    }));
+  }
 
   function createId() {
     if (window.crypto?.randomUUID) return window.crypto.randomUUID();
@@ -95,6 +106,7 @@
 
   function normalizeProfile(profile, previous) {
     assertNagoldEntries(profile);
+    const chapterNotes = normalizeChapterNotes(profile?.chapterNotes);
     const safeProgress = {};
     if (profile && profile.progress && typeof profile.progress === "object") {
       lessons.forEach((lesson) => {
@@ -107,6 +119,8 @@
           masteryPassed: Boolean(candidate.masteryPassed || candidate.completed),
           bonus: Boolean(candidate.bonus),
           bonus2: Boolean(candidate.bonus2),
+          ...(candidate.summaryDownloaded === true ? { summaryDownloaded: true } : {}),
+          ...(candidate.summaryDownloaded === true && candidate.summaryRead === true ? { summaryRead: true } : {}),
           // Additive format-1 field: old completed lessons remain valid; do
           // not create an empty map for legacy files (absence is meaningful).
           ...(candidate.reading && typeof candidate.reading === "object" && !Array.isArray(candidate.reading)
@@ -127,6 +141,7 @@
       createdAt: typeof profile?.createdAt === "string" ? profile.createdAt : previous?.createdAt || new Date().toISOString(),
       updatedAt: typeof profile?.updatedAt === "string" ? profile.updatedAt : previous?.updatedAt || new Date().toISOString(),
       progress: safeProgress,
+      ...(Object.keys(chapterNotes).length ? { chapterNotes } : {}),
       // EP-Tabelle: alte Lernstände erhalten je abgeschlossener Einheit eine Zeile.
       // Ohne nagold.js bleiben die vorhandenen Zeilen unverändert erhalten.
       nagoldEntries: rules ? rules.entriesFor(profile) : Array.isArray(profile?.nagoldEntries) ? profile.nagoldEntries : [],
@@ -372,6 +387,10 @@
         incoming.splice(index, 1); return false;
       });
       const warnings = [];
+      if (Object.entries(existing.chapterNotes || {}).some(([id, entry]) =>
+        JSON.stringify(entry) !== JSON.stringify(imported.chapterNotes?.[id]))) {
+        warnings.push("Die Datei enthält andere oder weniger Einträge auf deinen Excel-Merkzetteln.");
+      }
       if (completedCount(imported) < completedCount(existing)) warnings.push(`Die Datei enthält weniger abgeschlossene Einheiten (${completedCount(imported)}) als dein Stand in diesem Browser (${completedCount(existing)}).`);
       if (missingRows || xp(imported) < xp(existing)) warnings.push(`EP: ${nagold().total(existing)} → ${nagold().total(imported)}. Vorhandene EP-Zeilen oder XP fehlen bzw. sind verändert.`);
       if (warnings.length && !confirm(`${warnings.join("\n")}\nTrotzdem laden? Der bisherige Browserstand wird zuvor lokal gesichert.`)) return "cancelled";
@@ -465,6 +484,7 @@
   }
 
   window.ExcelLabSave = Object.freeze({
+    NOTE_LIMIT, normalizeChapterNotes,
     FORMAT, SAVES_KEY, DEVICE_KEY, LESSON_XP, createId, deviceId, completedCount, bonusSolved, xpStats, xp, normalizeProfile,
     buildPayload, fileName, recentSaves, remember, describeSave, download, mergeImport, isSaveShortcut, isLoadShortcut, bindFileActions, notify, normalizeHighlights, MARK_COLORS,
     MAX_FILE_BYTES, IMPORT_BACKUP_KEY, readFile, prepareImport, persistImport, upgradePayload, bindUpgradeControl

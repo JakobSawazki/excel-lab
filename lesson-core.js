@@ -95,6 +95,22 @@
     if (readingBlocks.length) checks[0]?.closest("label")?.before(readingLabel);
     let readingProfileId;
 
+    const summaryCard = document.createElement("section");
+    summaryCard.className = "lesson-summary-card";
+    summaryCard.innerHTML = '<h3>Merkblatt zur Lerneinheit</h3>'
+      + '<p>Lade die Zusammenfassung herunter und lies sie vor dem Abschluss.</p>'
+      + '<button class="button button-secondary" type="button" data-summary-download>Merkblatt als PDF herunterladen</button>'
+      + '<p><a data-summary-preview target="_blank" rel="noopener noreferrer">PDF im Browser ansehen</a></p>'
+      + '<label class="completion-check"><input type="checkbox" data-summary-read><span>Ich habe das Merkblatt gelesen.</span></label>'
+      + '<p role="status" data-summary-status></p>';
+    const summaryUrl = `assets/merkblaetter/${ID}.pdf`;
+    const summaryDownload = summaryCard.querySelector("[data-summary-download]");
+    const summaryRead = summaryCard.querySelector("[data-summary-read]");
+    const summaryStatus = summaryCard.querySelector("[data-summary-status]");
+    summaryCard.querySelector("[data-summary-preview]").href = summaryUrl;
+    $("#page-complete-button").before(summaryCard);
+    let summaryBusy = false;
+
     function allRead(current) {
       return readingBlocks.every(({ key }) => current.reading[key] === true);
     }
@@ -144,6 +160,8 @@
         masteryPassed: Boolean(saved?.masteryPassed || saved?.completed),
         bonus: Boolean(saved?.bonus),
         bonus2: Boolean(saved?.bonus2),
+        summaryDownloaded: saved?.summaryDownloaded === true,
+        summaryRead: saved?.summaryDownloaded === true && saved?.summaryRead === true,
         reading: Object.fromEntries(readingBlocks.map(({ key }) => [key,
           saved?.reading && typeof saved.reading === "object"
             ? saved.reading[key] === true : Boolean(saved?.completed)])),
@@ -321,8 +339,12 @@
       const current = progress();
       const editable = open && Boolean(profile) && !dev();
       const read = allRead(current);
-      const count = current.checks.filter(Boolean).length + Number(current.teacherChecked) + Number(current.masteryPassed) + Number(readingBlocks.length > 0 && read);
-      const percent = open ? current.completed ? 100 : Math.round(count / (checks.length + 3 + Number(readingBlocks.length > 0)) * 100) : 0;
+      const count = current.checks.filter(Boolean).length + Number(current.teacherChecked) + Number(current.masteryPassed)
+        + Number(readingBlocks.length > 0 && read) + Number(current.summaryRead);
+      const percent = open ? current.completed ? 100 : Math.round(count / (checks.length + 4 + Number(readingBlocks.length > 0)) * 100) : 0;
+      summaryDownload.disabled = summaryBusy;
+      summaryRead.checked = current.summaryRead;
+      summaryRead.disabled = !editable || !current.summaryDownloaded || current.completed;
       readingCheck.checked = read;
       const readCount = readingBlocks.filter(({ key }) => current.reading[key]).length;
       readingStatus.textContent = read ? "Gelesen · alle Informationsblöcke bestätigt" : `Gelesen · ${readCount} von ${readingBlocks.length} Informationsblöcken`;
@@ -367,6 +389,7 @@
           ["Gelesen", `${readCount} von ${readingBlocks.length}`, read],
           ["Eigene Arbeitsschritte", `${current.checks.filter(Boolean).length} von ${checks.length}`, current.checks.every(Boolean)],
           ["Verständnis-Check", current.masteryPassed ? "bestanden" : "noch offen", current.masteryPassed],
+          ["Merkblatt", current.summaryRead ? "gelesen" : "noch offen", current.summaryRead],
           ["Lehrkraft", current.teacherChecked ? "bestätigt" : "noch offen", current.teacherChecked],
           ["XP", `${open && current.completed ? points : 0} von ${points}`, current.completed]
         ];
@@ -419,7 +442,7 @@
           ? following
             ? `${points} XP wurden gutgeschrieben. Beim Wiederöffnen ist ${following.code} gesperrt, bis du ${code} wieder abgeschlossen hast. Dort Erreichtes bleibt erhalten.`
             : `${points} XP wurden gutgeschrieben. Du hast die letzte Einheit bearbeitet. Sichere deinen Lernstand über das Profilmenü.`
-          : `Alle Informationsblöcke als gelesen bestätigen, den Verständnis-Check bestehen, alle ${checkWord} eigenen Checks und die Lehrkraftbestätigung abhaken. Erst der Abschluss schreibt ${points} XP gut.`;
+          : `Informationsblöcke lesen, Verständnis-Check bestehen, alle ${checkWord} eigenen Checks und die Lehrkraftbestätigung abhaken sowie das Merkblatt herunterladen und lesen. Erst der Abschluss schreibt ${points} XP gut.`;
 
       const nextLink = $("#next-lesson-link");
       const ready = open && (current.completed || dev());
@@ -494,6 +517,55 @@
       }
     });
 
+    summaryDownload.addEventListener("click", async () => {
+      refresh();
+      const startedWith = profile?.id;
+      summaryBusy = true;
+      summaryStatus.textContent = "PDF wird geladen …";
+      render();
+      try {
+        const response = await fetch(summaryUrl);
+        if (!response.ok) throw new Error("PDF konnte nicht geladen werden");
+        const pdf = await response.blob();
+        if (await pdf.slice(0, 5).text() !== "%PDF-") throw new Error("Ungültige PDF");
+        const url = URL.createObjectURL(pdf);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `Excel-Lab-${code}-Merkblatt.pdf`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        refresh();
+        if (profile && profile.id === startedWith && unlocked() && !dev()) {
+          const next = progress();
+          next.summaryDownloaded = true;
+          summaryStatus.textContent = save(next)
+            ? "Download gestartet. Bestätige nach dem Lesen das Kästchen."
+            : "Download gestartet. Der Lernstand konnte nicht gespeichert werden.";
+        } else {
+          summaryStatus.textContent = "Download gestartet.";
+        }
+      } catch {
+        summaryStatus.textContent = "PDF konnte nicht geladen werden. Versuche den Download erneut.";
+      } finally {
+        summaryBusy = false;
+        render();
+      }
+    });
+
+    summaryRead.addEventListener("change", () => {
+      const startedWith = profile?.id;
+      refresh();
+      const next = progress();
+      if (profile && profile.id === startedWith && unlocked() && !dev() && next.summaryDownloaded && !next.completed) {
+        next.summaryRead = summaryRead.checked;
+        save(next);
+        summaryStatus.textContent = next.summaryRead ? "Lesebestätigung gespeichert." : "";
+      }
+      render();
+    });
+
     $("#page-complete-button").addEventListener("click", () => {
       if (dev()) return;
       const oldProfileId = profile?.id;
@@ -517,6 +589,11 @@
       }
       if (!next.completed && !next.checks.every(Boolean)) { toast(`Hake zuerst alle ${checkWord} eigenen Arbeitsschritte ab.`); return; }
       if (!next.completed && !next.teacherChecked) { toast("Die Bestätigung durch die Lehrkraft fehlt noch."); return; }
+      if (!next.completed && !next.summaryRead) {
+        (next.summaryDownloaded ? summaryRead : summaryDownload).focus();
+        toast("Lade das Merkblatt herunter und bestätige, dass du es gelesen hast.");
+        return;
+      }
       next.completed = !next.completed;
       // Beim Abschluss kommt einmalig eine Zeile mit 5 EP in die Tabelle des Profils.
       const nagold = window.EXCEL_LAB_NAGOLD;

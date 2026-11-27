@@ -27,7 +27,22 @@
   const STORAGE_KEY = "excelLab.state.v1";
   const RESCUE_KEY = "excelLab.state.rescue.v1";
   const VERSION = 1;
-  const APP_VERSION = "0.35.1";
+  const APP_VERSION = "0.36.0";
+  const notePrompts = ["Das kann ich jetzt", "Diese Formel oder Methode merke ich mir", "Darauf achte ich"];
+  const noteExamples = {
+    1: ["Ich baue eine Tabelle mit einer Zeile pro Artikel und beschrifteten Spalten auf.",
+      "=B2*C2 berechnet den Positionspreis. =SUMME(D2:D6) addiert die Positionspreise.",
+      'Mit 0 "Flaschen" zeige ich die Einheit an. Der Zellwert bleibt eine Zahl.'],
+    2: ["Ich kopiere Formeln und werte einen Zellbereich mit SUMME, MITTELWERT, MIN und MAX aus.",
+      "In =B2*$F$1 passt sich B2 beim Kopieren an. $F$1 bleibt fest.",
+      "Ich prüfe beim Kopieren die Bezüge in der ersten und in der letzten Formel."],
+    3: ["Ich treffe mit WENN Entscheidungen und suche mit SVERWEIS Werte in einer Tabelle.",
+      '=WENN(B2>=50;"Bestanden";"Noch üben") wählt einen Text passend zum Wert in B2.',
+      "Mit FALSCH sucht SVERWEIS einen exakten Treffer. Fehlende Treffer prüfe ich gezielt."],
+    4: ["Ich vergleiche Kategorien mit Säulen oder Balken und zeige einen zeitlichen Verlauf mit einer Linie.",
+      "Ein Punktdiagramm zeigt den Zusammenhang zwischen zwei numerischen Größen.",
+      "Ich beschrifte Achsen mit Einheiten und behandle eine Trendlinie als Näherung."]
+  };
   // XP-Regel (Einheiten und Bonusaufgaben) steht in save-core.js.
   const POINTS_PER_LESSON = saveCore.LESSON_XP;
   const ACCOUNT_PATTERN = /^[a-zäöüß]{3}\.[a-zäöüß]{3}$/;
@@ -141,14 +156,16 @@
     }
   }
 
-  function saveState() {
+  function saveState(next = state) {
     if (!keepUnreadableState()) {
       showToast("Nicht gespeichert: Der bisherige Lernstand ist nicht lesbar und konnte nicht gesichert werden. Bitte die Lehrkraft informieren.", 20000);
       return;
     }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      state = next;
       window.dispatchEvent(new Event("excel-lab-progress-change"));
+      return true;
     } catch (error) {
       showToast("Der Lernstand konnte in diesem Browser nicht gespeichert werden.");
       console.warn(error);
@@ -260,6 +277,14 @@
       renderStageFilters();
     }
     setView(routeMapReverse[route] || "dashboard", false);
+    if (route === routeMap.learning && lessonId === "merkzettel") {
+      const note = document.getElementById(`merkzettel-${stageId}`);
+      if (note) {
+        note.open = true;
+        note.querySelector("summary").focus({ preventScroll: true });
+        requestAnimationFrame(() => note.scrollIntoView({ block: "start" }));
+      }
+    }
     if (route === routeMap.learning && lessonId && lessons.some((lesson) => lesson.id === lessonId)) {
       openLesson(lessonId);
     }
@@ -357,6 +382,7 @@
           <div class="lesson-cards">
             ${stageLessons.map((lesson) => lessonCard(lesson, stage)).join("")}
           </div>
+          ${query ? "" : chapterNote(stage)}
         </section>`;
     }).join("");
     $("#lesson-list").innerHTML = blocks;
@@ -367,6 +393,72 @@
       <span class="summary-icon">${stats.points}<small>XP</small></span>
       <p><strong>${stats.completed} von ${stats.total} ${stats.total === 1 ? "Einheit" : "Einheiten"} erledigt.</strong> Arbeite der Reihe nach. Jede bestätigte Einheit bringt ${POINTS_PER_LESSON} XP und schaltet das nächste Kapitel frei.${stats.bonusXp ? ` Jede gelöste Bonusaufgabe bringt zusätzlich ${stats.bonusXp} XP (${stats.bonus} gelöst).` : ""}</p>
       <span class="mini-progress"><span class="progress-track"><span style="--width:${stats.percent}%;--chapter-color:var(--green)"></span></span><small>${stats.percent}% Gesamtfortschritt</small></span>`;
+  }
+
+  function chapterNote(stage) {
+    const profile = currentProfile();
+    const entries = profile?.chapterNotes?.[stage.id] || [];
+    return `<details class="chapter-note" id="merkzettel-${stage.id}">
+      <summary>Mein Excel-Merkzettel · ${escapeHtml(stage.code)}</summary>
+      ${profile ? `<p>Halte in eigenen Worten fest, was du aus diesem Kapitel mitnimmst.</p>
+      <div data-note-stage="${stage.id}" data-note-profile="${escapeHtml(profile.id)}">
+        ${notePrompts.map((prompt, index) => `<label>${prompt}
+          <textarea rows="3" maxlength="${saveCore.NOTE_LIMIT}" data-note-field="${index}">${escapeHtml(entries[index] || "")}</textarea>
+        </label>`).join("")}
+        <button class="button button-secondary" type="button" data-print-note aria-describedby="note-print-help-${stage.id}" ${entries.some(line => line.trim()) ? "" : "disabled"}>Als PDF speichern oder drucken</button>
+        <small id="note-print-help-${stage.id}">Wähle im Druckdialog „Als PDF speichern“ oder deinen Drucker.</small>
+        <p class="chapter-note-status" role="status"></p>
+      </div>` : '<p>Lege ein Profil an, um deine Notizen zu speichern.</p><button class="button button-secondary" type="button" data-note-profile-start>Profil anlegen</button>'}
+      <details class="chapter-note-example">
+        <summary>Musterzusammenfassung anzeigen</summary>
+        <ul>${noteExamples[stage.id].map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
+      </details>
+    </details>`;
+  }
+
+  function saveChapterNote(input) {
+    const editor = input.closest("[data-note-stage]");
+    const { noteStage, noteProfile } = editor.dataset;
+    const next = loadState(state);
+    const profile = next.profiles.find(item => item.id === next.currentProfileId && item.id === noteProfile);
+    if (!profile) return;
+    const entries = [...(profile.chapterNotes?.[noteStage] || ["", "", ""])];
+    entries[Number(input.dataset.noteField)] = input.value;
+    profile.chapterNotes = saveCore.normalizeChapterNotes({ ...profile.chapterNotes, [noteStage]: entries });
+    if (!Object.keys(profile.chapterNotes).length) delete profile.chapterNotes;
+    const saved = saveState(next);
+    editor.querySelector(".chapter-note-status").textContent = saved ? "Im Lernprofil gespeichert." : "Speichern fehlgeschlagen.";
+    editor.querySelector("[data-print-note]").disabled = ![...editor.querySelectorAll("textarea")].some(field => field.value.trim());
+  }
+
+  function printChapterNote(editor) {
+    const stage = stages.find(item => String(item.id) === editor.dataset.noteStage);
+    const profile = currentProfile();
+    if (!stage || !profile || profile.id !== editor.dataset.noteProfile) return;
+    const sheet = $("#chapter-note-print");
+    sheet.replaceChildren();
+    const append = (tag, value) => {
+      const element = document.createElement(tag);
+      element.textContent = value;
+      sheet.append(element);
+    };
+    append("h1", `Mein Excel-Merkzettel · ${stage.code}`);
+    append("h2", stage.title);
+    append("p", [profile.name, profile.className].filter(Boolean).join(" · "));
+    editor.querySelectorAll("textarea").forEach((field, index) => {
+      if (!field.value.trim()) return;
+      append("h3", notePrompts[index]);
+      append("p", field.value.trim());
+    });
+    const title = document.title;
+    document.title = `Excel-Lab-${stage.code}-Merkzettel`;
+    document.body.classList.add("printing-chapter-note");
+    window.addEventListener("afterprint", () => {
+      document.body.classList.remove("printing-chapter-note");
+      document.title = title;
+      sheet.replaceChildren();
+    }, { once: true });
+    window.print();
   }
 
   function lessonCard(lesson, stage) {
@@ -789,6 +881,14 @@
     });
 
     $("#lesson-search").addEventListener("input", renderLessons);
+    $("#lesson-list").addEventListener("input", (event) => {
+      if (event.target.matches("[data-note-field]")) saveChapterNote(event.target);
+    });
+    $("#lesson-list").addEventListener("click", (event) => {
+      if (event.target.closest("[data-note-profile-start]")) ensureProfile();
+      const button = event.target.closest("[data-print-note]");
+      if (button) printChapterNote(button.closest("[data-note-stage]"));
+    });
     $("#formula-search").addEventListener("input", renderFormulas);
     $("#theme-toggle").addEventListener("click", toggleTheme);
     $("#profile-button").addEventListener("click", () => {

@@ -21,7 +21,7 @@ const KEY = "excelLab.state.v1";
         if (process.argv[3] && !process.argv[3].split(",").includes(lesson.id)) continue;
         await page.goto(base + lesson.page + "?public-preview=1", { waitUntil: "domcontentloaded" });
         const progress = Object.fromEntries(lessons.filter(item => item.id !== lesson.id).map(item => [item.id, { completed: true }]));
-        progress[lesson.id] = { checks: [true, true, true], teacherChecked: true, masteryPassed: true };
+        progress[lesson.id] = { checks: [true, true, true], teacherChecked: true, masteryPassed: true, summaryDownloaded: true, summaryRead: true };
         const state = { version: 1, theme: width === 390 ? "light" : "dark", currentProfileId: "reading", profiles: [{
           id: "reading", name: "tes.pro", className: "WGW EK1", progress,
           nagoldEntries: [{ date: "2026-10-19", time: "10:00", purpose: "Mitarbeit", points: 3 }]

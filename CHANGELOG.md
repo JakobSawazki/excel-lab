@@ -4,6 +4,10 @@ Ein Absatz je Veröffentlichung, neueste zuerst. Einzelheiten zu jeder Änderung
 [`documentation/documentation.md`](documentation/documentation.md) (Taskstatus) und in
 [`documentation/claude2codex.md`](documentation/claude2codex.md).
 
+## 0.36.0 – 2026-11-27
+
+Für alle 27 Lerneinheiten gibt es bebilderte A4-Merkblätter mit Kernaussagen, Beispielen und einer Frage zur Selbstkontrolle. Zum Abschluss gehören der Download und die Lesebestätigung. Im Lernpfad können Lernende zusätzlich eigene Kapitelnotizen festhalten und über den Druckdialog als PDF speichern.
+
 ## 0.35.1 – 2026-11-11
 
 L1.3 hebt Schritt 5 zum Anzeigen von „Flaschen“ in der Mengenspalte hervor. Ein freiwilliges Lernvideo zeigt, wie benutzerdefinierte Zahlenformate Einheiten hinter Zahlen anzeigen.

@@ -209,7 +209,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
     });
 
     await check("Rücknahme: nur diese Einheit wird geöffnet, die Folgeeinheit bleibt abgeschlossen und ist gesperrt", async () => {
-      const done = { completed: true, teacherChecked: true, masteryPassed: true, bonus: true, checks: [true, true, true] };
+      const done = { completed: true, teacherChecked: true, masteryPassed: true, bonus: true, checks: [true, true, true], summaryDownloaded: true, summaryRead: true };
       const state = JSON.stringify({ version: 1, theme: "dark", currentProfileId: "test", profiles: [{ id: "test", name: "tes.pro", className: "WGW EK1", progress: { "l1-1": done, "l1-2": done, "l1-3": done } }] });
       const { context, page, errors } = await open(browser, "l1-1.html", { state });
       try {
@@ -502,7 +502,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
 
     await check("EP: Tabelle im Profil, Abschluss bucht 5, Klassenübersicht und Lernnachweis", async () => {
       // Alter Lernstand ohne Tabelle: L1.1 abgeschlossen, L1.2 fertig zum Abschließen.
-      const ready = { completed: false, teacherChecked: true, masteryPassed: true, checks: [true, true, true, true, true, true] };
+      const ready = { completed: false, teacherChecked: true, masteryPassed: true, checks: [true, true, true, true, true, true], summaryDownloaded: true, summaryRead: true };
       const old = JSON.stringify({ version: 1, theme: "dark", currentProfileId: "nag", profiles: [{ id: "nag", name: "nag.old", className: "WGW EK1",
         progress: { "l1-1": { completed: true, teacherChecked: true, masteryPassed: true, checks: [true, true, true] }, "l1-2": ready } }] });
       const { context, page, errors } = await open(browser, "index.html", { state: old });
