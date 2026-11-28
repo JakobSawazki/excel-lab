@@ -102,7 +102,7 @@ window.EXCEL_LAB_LESSON_STEPS = {
     ["section-03","So sind die beiden Excel-Vorlagen aufgebaut"],
     ["flow-task-l25-task-heading","Klassenfahrt: günstigstes und teuerstes Angebot"],
     ["flow-task-05","Provisionsabrechnung: drei Geldarten auswerten"],
-    ["section-06","Zwei Dateien, zwei saubere Auswertungen"],
+    ["section-06","Zwei Auswertungen in einer Arbeitsmappe prüfen"],
     ["section-5","Was das gemeinsame Festgehalt an den Kennzahlen ändert"]
   ] },
   "l3-1": { checks: 3, steps: [
@@ -172,7 +172,8 @@ window.EXCEL_LAB_LESSON_STEPS = {
     ["section-01","Regeln kombinieren und Ergebnisse begründen"],
     ["section-02","Vom Auftrag zu kopierfähigen Formeln"],
     ["section-03","Zwei Fälle auswählen"],
-    ["section-10","Zwei Dateien und ihre Tests vorlegen"]
+    ["flow-task-l38-case-work","Zwei ausgewählte Fälle bearbeiten"],
+    ["section-10","Beide Fälle und ihre Tests vorlegen"]
   ] },
   "l4-1": { checks: 3, steps: [
     ["flow-introduction","Einführung und Vorbereitung"],

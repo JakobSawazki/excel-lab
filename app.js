@@ -33,7 +33,7 @@
   const STORAGE_KEY = "excelLab.state.v1";
   const RESCUE_KEY = "excelLab.state.rescue.v1";
   const VERSION = 1;
-  const APP_VERSION = "0.37.0";
+  const APP_VERSION = "0.38.0";
   const notePrompts = ["Das kann ich jetzt", "Diese Formel oder Methode merke ich mir", "Darauf achte ich"];
   const noteExamples = {
     1: ["Ich baue eine Tabelle mit einer Zeile pro Artikel und beschrifteten Spalten auf.",

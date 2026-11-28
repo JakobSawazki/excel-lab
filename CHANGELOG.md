@@ -4,6 +4,10 @@ Ein Absatz je Veröffentlichung, neueste zuerst. Einzelheiten zu jeder Änderung
 [`documentation/documentation.md`](documentation/documentation.md) (Taskstatus) und in
 [`documentation/claude2codex.md`](documentation/claude2codex.md).
 
+## 0.38.0 – 2026-11-28
+
+16 Lerneinheiten erhalten gezielte Aufgabenhilfen mit Beispielen, Formellinks oder kurzen Kontrollen. L1.2 zeigt eine berechnete Materialposition, L1.3 bietet die Getränkeliste zum Nachbauen und einen Rechentest zum Zahlenformat. L1.6, L2.3 und L3.8 bieten Haltepunkte zum Speichern. L3.8 führt von der Fallauswahl über die Bearbeitung zur Kontrolle. L2.5 und L3.8 beschreiben die Abgabe einheitlich als eine Arbeitsmappe mit mehreren Tabellenblättern.
+
 ## 0.37.0 – 2026-11-28
 
 Der Lernpfad zeigt auf der Startseite den nächsten offenen Pflichtschritt. In allen 27 Einheiten führt Excel-Lab durch den Abschluss und erklärt die getrennte Sicherung der Arbeitsmappe und des Lernstands. L1.1 zeigt eine ausgefüllte Beispielzeile. Die Formelsammlung bietet zu allen 27 Einträgen eine Detailseite mit einem Excel-Beispiel. Das zentrale Notizbuch speichert Notizen und Skizzen im Lernprofil. Die Kapitelpfeile und das Lernpfad-Menü erleichtern den Wechsel zwischen Einheiten.

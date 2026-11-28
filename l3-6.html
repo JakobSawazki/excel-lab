@@ -8,28 +8,28 @@
     <link rel="canonical" href="https://jakobsawazki.github.io/excel-lab/l3-6.html">
     <link rel="icon" href="assets/brand/excel-lab-mark.svg" type="image/svg+xml">
     <title>L3.6 · RUNDEN und Verweistabellen · Excel-Lab</title>
-    <script src="theme-boot.js?v=0.37.0"></script>
-    <link rel="stylesheet" href="styles.css?v=0.37.0">
-    <link rel="stylesheet" href="lesson-workspace.css?v=0.37.0">
-    <script src="deployment.js?v=0.37.0" defer></script>
-    <script src="developer-mode.js?v=0.37.0" defer></script>
-    <script src="content.js?v=0.37.0" defer></script>
-    <script src="nagold.js?v=0.37.0" defer></script>
-    <script src="nagold-table.js?v=0.37.0" defer></script>
-    <script src="save-core.js?v=0.37.0" defer></script>
-    <script src="notebook.js?v=0.37.0" defer></script>
-    <script src="profile-progress.js?v=0.37.0" defer></script>
-    <script src="bonus-tasks.js?v=0.37.0" defer></script>
-    <script src="nav-menu.js?v=0.37.0" defer></script>
-    <script src="lesson-navigation.js?v=0.37.0" defer></script>
-    <script src="xp.js?v=0.37.0" defer></script>
-    <script src="options.js?v=0.37.0" defer></script>
-    <script src="lesson-workspace.js?v=0.37.0" defer></script>
-    <script src="lesson-save.js?v=0.37.0" defer></script>
-    <script src="lesson-core.js?v=0.37.0" defer></script>
-    <script src="l3-6.js?v=0.37.0" defer></script>
-    <script src="highlighter.js?v=0.37.0" defer></script>
-    <script src="about.js?v=0.37.0" defer></script>
+    <script src="theme-boot.js?v=0.38.0"></script>
+    <link rel="stylesheet" href="styles.css?v=0.38.0">
+    <link rel="stylesheet" href="lesson-workspace.css?v=0.38.0">
+    <script src="deployment.js?v=0.38.0" defer></script>
+    <script src="developer-mode.js?v=0.38.0" defer></script>
+    <script src="content.js?v=0.38.0" defer></script>
+    <script src="nagold.js?v=0.38.0" defer></script>
+    <script src="nagold-table.js?v=0.38.0" defer></script>
+    <script src="save-core.js?v=0.38.0" defer></script>
+    <script src="notebook.js?v=0.38.0" defer></script>
+    <script src="profile-progress.js?v=0.38.0" defer></script>
+    <script src="bonus-tasks.js?v=0.38.0" defer></script>
+    <script src="nav-menu.js?v=0.38.0" defer></script>
+    <script src="lesson-navigation.js?v=0.38.0" defer></script>
+    <script src="xp.js?v=0.38.0" defer></script>
+    <script src="options.js?v=0.38.0" defer></script>
+    <script src="lesson-workspace.js?v=0.38.0" defer></script>
+    <script src="lesson-save.js?v=0.38.0" defer></script>
+    <script src="lesson-core.js?v=0.38.0" defer></script>
+    <script src="l3-6.js?v=0.38.0" defer></script>
+    <script src="highlighter.js?v=0.38.0" defer></script>
+    <script src="about.js?v=0.38.0" defer></script>
   </head>
   <body class="lesson-page-body l36-page">
     <a class="skip-link" href="#lesson-main">Direkt zum Inhalt</a>
@@ -77,7 +77,7 @@
 <li><span>2</span><div><strong>Länderfaktor nachschlagen</strong><p>Verwende das gefundene Bundesland aus <code>B8</code> als Suchkriterium für die Länderfaktorliste und zeige den Faktor in <code>B10</code>. Ein Ergebnis einer SVERWEIS-Formel wird hier zum Suchkriterium der nächsten.</p></div></li>
 <li><span>3</span><div><strong>Steuerbetrag aus der Staffel ermitteln</strong><p>Die Hubraumliste nennt nur die Untergrenzen: Von 1800 ccm bis 2099 ccm gilt derselbe Betrag, 2099 steht aber nicht in der Liste. Entwickle <code>B11</code> so, dass Excel den Betrag der passenden Stufe findet. Überlege zuerst: Welcher Wert für <code>Bereich_Verweis</code> ist hier nötig, und warum muss die Liste aufsteigend sortiert sein?</p></div></li>
 <li><span>4</span><div><strong>Länderfaktor berücksichtigen</strong><p>Berechne in <code>B12</code> den Steuerbetrag mit Länderfaktor aus <code>B10</code> und <code>B11</code>. Formatiere beide Beträge als Währung.</p></div></li>
-<li><span>5</span><div><strong>Grenzen testen und speichern</strong><p>Sage vor jedem Versuch das Ergebnis voraus: Hubraum 2099, dann 2100, dann 1799. Wechsle danach das Kennzeichen auf <code>A</code> und <code>ABG</code>. Speichere <code>L3.6.xlsx</code> mit dem Blatt „Berechnung“.</p></div></li>
+<li><span>5</span><div><strong>Grenzen testen und speichern</strong><p>Sage vor jedem Versuch das Ergebnis voraus: Hubraum 2099, dann 2100, dann 1799. Zwischen 2099 und 2100 muss die Formel zur nächsten Stufe wechseln. <a href="index.html#formeln/sverweis-bereich" target="_blank" rel="noopener">SVERWEIS für Bereiche nachschlagen (neuer Tab)</a>. Wechsle danach das Kennzeichen auf <code>A</code> und <code>ABG</code>. Speichere <code>L3.6.xlsx</code> mit dem Blatt „Berechnung“.</p></div></li>
 </ol>
 <details class="l16-source-check" id="l36-kfz-check"><summary>Die Staffel unabhängig prüfen</summary><p>Lies den Betrag für 2099 ccm zuerst selbst aus der Hubraumliste ab: Die größte Untergrenze, die nicht über 2099 liegt, ist 1800. Deine Formel muss denselben Betrag liefern. Bei 2100 ccm muss das Ergebnis auf die nächste Stufe springen, bei 1799 ccm auf die Stufe darunter. Rechne den Betrag mit Länderfaktor für ein Bundesland mit Faktor 1,0 nach: Er darf sich nicht ändern. Mit <code>FALSCH</code> in <code>B11</code> erscheint bei 2099 ccm <code>#NV</code> – daran erkennst du den falschen Parameter.</p></details>
 <p class="important-note"><strong>Wichtig:</strong> <code>WAHR</code> bedeutet nicht „ungefähr richtig“. Für Kennzeichen und Bundesländer wäre das falsch: Dort könnte Excel bei einem Tippfehler still einen benachbarten Eintrag liefern.</p>

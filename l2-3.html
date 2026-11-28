@@ -8,28 +8,28 @@
     <link rel="canonical" href="https://jakobsawazki.github.io/excel-lab/l2-3.html">
     <link rel="icon" href="assets/brand/excel-lab-mark.svg" type="image/svg+xml">
     <title>L2.3 · Gemischte und symbolische Bezüge · Excel-Lab</title>
-    <script src="theme-boot.js?v=0.37.0"></script>
-    <link rel="stylesheet" href="styles.css?v=0.37.0">
-    <link rel="stylesheet" href="lesson-workspace.css?v=0.37.0">
-    <script src="deployment.js?v=0.37.0" defer></script>
-    <script src="developer-mode.js?v=0.37.0" defer></script>
-    <script src="content.js?v=0.37.0" defer></script>
-    <script src="nagold.js?v=0.37.0" defer></script>
-    <script src="nagold-table.js?v=0.37.0" defer></script>
-    <script src="save-core.js?v=0.37.0" defer></script>
-    <script src="notebook.js?v=0.37.0" defer></script>
-    <script src="profile-progress.js?v=0.37.0" defer></script>
-    <script src="bonus-tasks.js?v=0.37.0" defer></script>
-    <script src="nav-menu.js?v=0.37.0" defer></script>
-    <script src="lesson-navigation.js?v=0.37.0" defer></script>
-    <script src="xp.js?v=0.37.0" defer></script>
-    <script src="options.js?v=0.37.0" defer></script>
-    <script src="lesson-workspace.js?v=0.37.0" defer></script>
-    <script src="lesson-save.js?v=0.37.0" defer></script>
-    <script src="lesson-core.js?v=0.37.0" defer></script>
-    <script src="l2-3.js?v=0.37.0" defer></script>
-    <script src="highlighter.js?v=0.37.0" defer></script>
-    <script src="about.js?v=0.37.0" defer></script>
+    <script src="theme-boot.js?v=0.38.0"></script>
+    <link rel="stylesheet" href="styles.css?v=0.38.0">
+    <link rel="stylesheet" href="lesson-workspace.css?v=0.38.0">
+    <script src="deployment.js?v=0.38.0" defer></script>
+    <script src="developer-mode.js?v=0.38.0" defer></script>
+    <script src="content.js?v=0.38.0" defer></script>
+    <script src="nagold.js?v=0.38.0" defer></script>
+    <script src="nagold-table.js?v=0.38.0" defer></script>
+    <script src="save-core.js?v=0.38.0" defer></script>
+    <script src="notebook.js?v=0.38.0" defer></script>
+    <script src="profile-progress.js?v=0.38.0" defer></script>
+    <script src="bonus-tasks.js?v=0.38.0" defer></script>
+    <script src="nav-menu.js?v=0.38.0" defer></script>
+    <script src="lesson-navigation.js?v=0.38.0" defer></script>
+    <script src="xp.js?v=0.38.0" defer></script>
+    <script src="options.js?v=0.38.0" defer></script>
+    <script src="lesson-workspace.js?v=0.38.0" defer></script>
+    <script src="lesson-save.js?v=0.38.0" defer></script>
+    <script src="lesson-core.js?v=0.38.0" defer></script>
+    <script src="l2-3.js?v=0.38.0" defer></script>
+    <script src="highlighter.js?v=0.38.0" defer></script>
+    <script src="about.js?v=0.38.0" defer></script>
   </head>
   <body class="lesson-page-body l23-page">
     <a class="skip-link" href="#lesson-main">Direkt zum Inhalt</a>
@@ -137,6 +137,8 @@
           <details class="lesson-disclosure task-section">
             <summary><span class="section-index">05 · Klassenfahrt, Teil 3</span><h2 id="l23-section-5">Drei Ziele mit einer Formel</h2><span class="lesson-disclosure-icon" aria-hidden="true">+</span></summary>
             <div class="lesson-disclosure-body">
+<div class="lesson-task-help"><p><strong>Erst vorhersagen, dann kopieren</strong></p><p>In D7 steht <code>=D$4*$C7+$B7</code>. Welche Adresse ändert sich beim Kopieren nach rechts? Welche Bezüge ändern sich nach unten?</p><details class="lesson-task-help"><summary>Vorhersage prüfen</summary><p>E7: <code>=E$4*$C7+$B7</code>. D8: <code>=D$4*$C8+$B8</code>.</p><p>In der Formelsammlung (neuer Tab): <a href="index.html#formeln/gemischter-bezug" target="_blank" rel="noopener">Gemischter Bezug</a></p></details></div>
+
               <p>Ergänze zwei günstigere, näher gelegene Ziele: <strong>Schwabenpark</strong> in <code>E3</code> mit <strong>40 km</strong> in <code>E4</code> und <strong>Tripsdrill</strong> in <code>F3</code> mit <strong>126 km</strong> in <code>F4</code>. In <code>E6</code> und <code>F6</code> steht ebenfalls „Gesamtpreis“.</p>
               <p>Kopiere „Klassenfahrt Teil 2“ als „Klassenfahrt Teil 3“. Ersetze dort die Formel in <code>D7</code> durch <code>=D$4*$C7+$B7</code>. Kopiere sie über den gesamten Ergebnisbereich <code>D7:F9</code>. In <code>E7</code> muss die Entfernung aus <code>E4</code> kommen, in <code>D8</code> die Preise aus Zeile 8. Formeln und Ergebnisse an beiden Rändern prüfen; speichere <code>L2.3.xlsx</code> mit dem Blatt „Klassenfahrt Teil 3“.</p>
               <details class="l16-source-check" id="l23-bus-backcheck"><summary>Ein Angebot durch Rückrechnung prüfen</summary><p>Wähle die obere linke und die untere rechte Ergebniszelle. Ziehe jeweils die Tagesmiete des richtigen Anbieters ab und teile den Rest durch dessen positiven Kilometerpreis. Erhältst du die Entfernung des richtigen Reiseziels zurück? Prüfe die Zuordnung ausdrücklich anhand der Zeilen- und Spaltenbeschriftungen. Ergänze diese Rückrechnung durch die getrennten Änderungstests im Kontrollabschnitt.</p></details>

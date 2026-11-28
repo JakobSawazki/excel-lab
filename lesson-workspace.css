@@ -245,3 +245,20 @@
   .lesson-page-body a { color:#000; text-decoration:none; }
   .lesson-page-body img { max-width:60%; }
 }
+.lesson-task-help {
+  margin-block: .65rem 1rem;
+  padding: .65rem .85rem;
+  border-inline-start: 3px solid var(--green);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  overflow-wrap: anywhere;
+}
+.lesson-task-help > :first-child { margin-top: 0; }
+.lesson-task-help > :last-child { margin-bottom: 0; }
+.lesson-task-help > summary { cursor: pointer; font-weight: 700; }
+.lesson-task-help a { text-underline-offset: .16em; }
+@media (max-width: 600px) {
+  #l12-input-data { min-width: 0; font-size: .76rem; }
+  #l12-input-data :is(th, td) { padding: .36rem .3rem; white-space: normal; overflow-wrap: anywhere; }
+}
+@media print { .lesson-session-break { display: none !important; } }

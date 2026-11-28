@@ -87,7 +87,7 @@
 
     const sections = [...article.querySelectorAll(":scope > .lesson-disclosure")];
     const sectionIndex = section => section.querySelector(":scope > summary .section-index")?.textContent || "";
-    const optional = section => section.matches(".material-section, .bonus-section, [id^='l38-case-']")
+    const optional = section => section.matches(".material-section, .bonus-section")
       || /Quellen|Optional|Wahlaufgabe|^Transfer/.test(sectionIndex(section));
     // Keep the identifiers of the previously saved information blocks.
     const legacySections = sections.filter((section) => section !== introSection && section.id !== "l38-case-work"
@@ -122,6 +122,29 @@
         summary.append(badge);
         return { section, summary, key, title, input, badge };
       });
+    const sessionBreaks = {
+      "l1-6": {
+        "flow-task-l16-section-5": "Kino und Klassenparty sind fertig. Sichere die bisherige Arbeitsmappe. Als Nächstes kommt der Dosenbedarf.",
+        "flow-task-l16-section-7": "Sichere die bisherige Arbeitsmappe nach der Zinsrechnung. Als Nächstes vergleichst du die Smartphone-Tarife."
+      },
+      "l2-3": {
+        "flow-task-l23-section-6": "Deine Klassenfahrt-Blätter sind fertig. Sichere die Arbeitsmappe. Als Nächstes kommt die Provision."
+      },
+      "l3-8": {
+        "flow-task-l38-case-work": "Falls deine Stunde hier endet, notiere zuerst deine beiden Fallnummern. Beim Fortsetzen öffnet sich die Fallbearbeitung.",
+        "section-10": "Sichere die Arbeitsmappe nach der Bearbeitung beider Fälle. Beim Fortsetzen beginnst du mit der Kontrolle."
+      }
+    };
+    for (const { key, section } of readingBlocks) {
+      const hint = sessionBreaks[ID]?.[key];
+      if (!hint) continue;
+      const checkpoint = document.createElement("div");
+      checkpoint.className = "lesson-task-help lesson-session-break";
+      checkpoint.innerHTML = '<p><strong>Hier kannst du eine Pause machen</strong></p><p></p>'
+        + '<button type="button" class="button button-secondary" data-save-progress>Zwischenstand sichern</button>';
+      checkpoint.querySelector("p + p").textContent = hint;
+      section.querySelector(":scope > .lesson-disclosure-body").prepend(checkpoint);
+    }
     const stepTitles = readingBlocks.map(({ key, title }) => [key, title]);
     const completionButton = $("#page-complete-button");
     const completionPanel = completionButton.closest(".lesson-check-panel");
