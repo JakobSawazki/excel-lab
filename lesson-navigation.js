@@ -21,10 +21,37 @@
 
   const breadcrumb = header.querySelector(".lesson-breadcrumb");
   if (breadcrumb) {
-    const lesson = lessons.find(item => item.code === breadcrumb.querySelector("strong")?.textContent.trim());
+    const index = lessons.findIndex(item => item.code === breadcrumb.querySelector("strong")?.textContent.trim());
+    const lesson = lessons[index];
     const stage = stages.find(item => item.id === lesson?.stage);
     if (lesson && stage) {
       breadcrumb.innerHTML = `<a href="index.html#uebersicht" title="Zur Übersicht">Übersicht</a><span aria-hidden="true">›</span><a href="index.html#lernpfad/${stage.id}" title="Lernfortschritt ${stage.id}">${stage.code}</a><span aria-hidden="true">›</span><a href="${lesson.page}" aria-current="page">${lesson.code}</a>`;
+      const previous = lessons[index - 1];
+      const following = lessons[index + 1];
+      const backLabel = previous ? `Zurück zu ${previous.code}` : "Zur Übersicht von L1";
+      const forwardLabel = following ? `Weiter zu ${following.code}` : "Nächste Lerneinheit";
+      const controls = document.createElement("span");
+      controls.className = "lesson-path-arrows";
+      controls.innerHTML = `
+        <a class="lesson-path-arrow" href="${previous?.page || "index.html#lernpfad/1"}" aria-label="${backLabel}" title="${backLabel}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4.5-5.5 5.5 5.5 5.5"/></svg></a>
+        <button class="lesson-path-arrow" type="button" data-path-next aria-label="${forwardLabel}" aria-disabled="true" aria-describedby="lesson-next-hint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></button>
+        <span class="lesson-path-arrow-hint" id="lesson-next-hint" role="tooltip">${following ? `Schließe zuerst ${lesson.code} ab, um ${following.code} zu öffnen.` : "Du bist in der letzten Lerneinheit."}</span>`;
+      const next = controls.querySelector("[data-path-next]");
+      const showHint = () => { delete controls.dataset.hintDismissed; };
+      const hideHint = () => {
+        delete controls.dataset.hintOpen;
+        controls.dataset.hintDismissed = "";
+      };
+      next.addEventListener("focus", showHint);
+      controls.addEventListener("pointerenter", showHint);
+      controls.addEventListener("pointerleave", () => { delete controls.dataset.hintOpen; });
+      document.addEventListener("click", event => {
+        if (!controls.contains(event.target)) hideHint();
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") hideHint();
+      });
+      breadcrumb.append(controls);
     }
     breadcrumb.setAttribute("aria-label", "Aktueller Lernpfad");
     breadcrumb.classList.add("location-path");
@@ -102,16 +129,6 @@
   const menuControl = window.ExcelLabNav.bindMenu(menu, learningLink);
   const closeMenu = menuControl.close;
 
-  function showToast(message) {
-    const region = document.querySelector("#toast-region");
-    if (!region) return;
-    const toast = document.createElement("div");
-    toast.className = "toast";
-    toast.textContent = message;
-    region.append(toast);
-    setTimeout(() => toast.remove(), 4500);
-  }
-
   nav.addEventListener("click", (event) => {
     const stageButton = event.target.closest("[data-stage-open]");
     if (stageButton) {
@@ -123,13 +140,12 @@
     if (chapterButton) {
       const lesson = lessons.find((item) => item.id === chapterButton.dataset.lessonOpen);
       if (!lesson) return;
-      if (!window.EXCEL_LAB_DEV?.enabled && !profile()) {
-        location.href = "index.html#uebersicht";
+      if (!access(lesson).unlocked) {
+        window.ExcelLabNav.showChapterLock(chapterButton, lessons[lessons.indexOf(lesson) - 1].code);
         return;
       }
-      const status = access(lesson);
-      if (!status.unlocked) {
-        showToast(`Dieses Kapitel wird freigeschaltet, sobald ${lessons[lessons.indexOf(lesson) - 1].code} abgeschlossen ist.`);
+      if (!window.EXCEL_LAB_DEV?.enabled && !profile()) {
+        location.href = "index.html#uebersicht";
         return;
       }
       if (lesson.page) location.href = lesson.page;

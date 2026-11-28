@@ -13,25 +13,28 @@
     <link rel="canonical" href="https://jakobsawazki.github.io/excel-lab/">
     <link rel="icon" href="assets/brand/excel-lab-mark.svg" type="image/svg+xml">
     <title>Excel-Lab · Tabellenkalkulation lernen</title>
-    <script src="theme-boot.js?v=0.36.0"></script>
-    <link rel="stylesheet" href="styles.css?v=0.36.0">
-    <link rel="stylesheet" href="home.css?v=0.36.0">
-    <link rel="stylesheet" href="lesson-workspace.css?v=0.36.0">
-    <script src="deployment.js?v=0.36.0" defer></script>
-    <script src="developer-mode.js?v=0.36.0" defer></script>
-    <script src="content.js?v=0.36.0" defer></script>
-    <script src="nagold.js?v=0.36.0" defer></script>
-    <script src="nagold-table.js?v=0.36.0" defer></script>
-    <script src="save-core.js?v=0.36.0" defer></script>
-    <script src="profile-progress.js?v=0.36.0" defer></script>
-    <script src="bonus-tasks.js?v=0.36.0" defer></script>
-    <script src="nav-menu.js?v=0.36.0" defer></script>
-    <script src="app.js?v=0.36.0" defer></script>
-    <script src="xp.js?v=0.36.0" defer></script>
-    <script src="options.js?v=0.36.0" defer></script>
-    <script src="organizer.js?v=0.36.0" defer></script>
-    <script src="lesson-workspace.js?v=0.36.0" defer></script>
-    <script src="about.js?v=0.36.0" defer></script>
+    <script src="theme-boot.js?v=0.37.0"></script>
+    <link rel="stylesheet" href="styles.css?v=0.37.0">
+    <link rel="stylesheet" href="home.css?v=0.37.0">
+    <link rel="stylesheet" href="lesson-workspace.css?v=0.37.0">
+    <script src="deployment.js?v=0.37.0" defer></script>
+    <script src="developer-mode.js?v=0.37.0" defer></script>
+    <script src="content.js?v=0.37.0" defer></script>
+    <script src="nagold.js?v=0.37.0" defer></script>
+    <script src="nagold-table.js?v=0.37.0" defer></script>
+    <script src="save-core.js?v=0.37.0" defer></script>
+    <script src="notebook.js?v=0.37.0" defer></script>
+    <script src="profile-progress.js?v=0.37.0" defer></script>
+    <script src="bonus-tasks.js?v=0.37.0" defer></script>
+    <script src="nav-menu.js?v=0.37.0" defer></script>
+    <script src="formula-details.js?v=0.37.0" defer></script>
+    <script src="lesson-steps.js?v=0.37.0" defer></script>
+    <script src="app.js?v=0.37.0" defer></script>
+    <script src="xp.js?v=0.37.0" defer></script>
+    <script src="options.js?v=0.37.0" defer></script>
+    <script src="organizer.js?v=0.37.0" defer></script>
+    <script src="lesson-workspace.js?v=0.37.0" defer></script>
+    <script src="about.js?v=0.37.0" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Direkt zum Inhalt</a>
@@ -88,6 +91,7 @@
                 <button class="button button-primary" id="continue-button" type="button">Lernpfad starten</button>
                 <button class="button button-secondary" type="button" data-go-view="formulas">Formeln entdecken</button>
               </div>
+              <p class="home-next-action" id="home-next-action" hidden></p>
               <ul class="hero-facts" aria-label="Das erwartet dich">
                 <li><span aria-hidden="true">✓</span> verständliche Erklärungen</li>
                 <li><span aria-hidden="true">✓</span> Aufgaben direkt in Excel</li>
@@ -282,7 +286,7 @@
           <header class="page-intro formula-intro">
             <div>
               <p class="eyebrow">Schnell nachschlagen</p>
-              <h1>Formelsammlung</h1>
+              <h1 id="formula-list-heading" tabindex="-1">Formelsammlung</h1>
               <p>Deutsche Funktionsnamen, Semikolon als Trennzeichen und Beispiele aus kaufmännischen sowie schulischen Situationen.</p>
             </div>
             <div class="formula-chip-large"><span>fx</span><code>=WENN(B2&gt;=100000;"A";"B")</code></div>
@@ -308,6 +312,8 @@
           <p class="empty-state" id="formula-empty" hidden>Keine passende Formel und kein passender Begriff gefunden.</p>
         </div>
       </section>
+
+      <section class="view" id="view-formula-detail" data-view-panel="formulaDetail" hidden></section>
 
       <section class="view" id="view-sources" data-view-panel="sources" hidden>
         <div class="page-shell page-shell-narrow">
@@ -466,6 +472,7 @@
         <section class="about-section" aria-labelledby="version-heading">
           <h3 id="version-heading">Versionsverlauf</h3>
           <ol class="version-timeline">
+            <li><span>0.37.0</span><div><strong>Schritt für Schritt weiterlernen</strong><small>Der Lernpfad zeigt den nächsten offenen Schritt. Die Formelsammlung bietet 27 Detailseiten mit Excel-Beispielen. Das Notizbuch bündelt Notizen und Skizzen. Ein eigener Abschnitt erklärt, welche Dateien zum Stundenende gesichert werden.</small></div></li>
             <li><span>0.36.0</span><div><strong>PDF-Merkblätter für alle Einheiten</strong><small>Jede Einheit bietet ein bebildertes Merkblatt zum Download. Vor dem Abschluss bestätigst du das Lesen. Im Lernpfad kannst du zusätzlich eigene Kapitelnotizen als PDF speichern.</small></div></li>
             <li><span>0.35.1</span><div><strong>Mengen mit „Flaschen“ anzeigen</strong><small>L1.3 hebt das benutzerdefinierte Zahlenformat im Arbeitsauftrag hervor und zeigt das Prinzip in einem Lernvideo.</small></div></li>
             <li><span>0.35.0</span><div><strong>Eine Arbeitsmappe pro Lerneinheit</strong><small>Haupt- und Bonusaufgaben haben eigene, benannte Tabellenblätter in derselben Excel-Datei.</small></div></li>

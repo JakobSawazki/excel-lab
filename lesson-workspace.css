@@ -23,6 +23,8 @@
 .lesson-workspace-actions .button { font-size:.75rem; min-height:44px; }
 .lesson-workspace-actions [hidden] { display:none; }
 .lesson-disclosure { border:1px solid var(--line-strong); border-radius:14px; background:var(--bg-elevated); margin-bottom:1rem; overflow:clip; }
+.lesson-disclosure[data-flow-locked] > :not(summary) { display: none !important; }
+.lesson-disclosure[data-flow-locked] > summary { opacity: .66; cursor: not-allowed; }
 .lesson-disclosure > summary { display:block; position:relative; padding:1.3rem 4.2rem 1.3rem 1.3rem; cursor:pointer; list-style:none; }
 .lesson-disclosure > summary::-webkit-details-marker { display:none; }
 .lesson-disclosure > summary:hover { background:color-mix(in srgb,var(--green) 5%,transparent); }

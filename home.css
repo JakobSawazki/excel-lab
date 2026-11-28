@@ -306,3 +306,4 @@
   #chapter-note-print h3 { font-size: 12pt; margin: 7mm 0 2mm; break-after: avoid; }
   #chapter-note-print p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 }
+#view-dashboard .home-next-action { margin: .65rem 0 0; color: var(--text-soft); font-weight: 650; }

@@ -4,6 +4,10 @@ Ein Absatz je Veröffentlichung, neueste zuerst. Einzelheiten zu jeder Änderung
 [`documentation/documentation.md`](documentation/documentation.md) (Taskstatus) und in
 [`documentation/claude2codex.md`](documentation/claude2codex.md).
 
+## 0.37.0 – 2026-11-28
+
+Der Lernpfad zeigt auf der Startseite den nächsten offenen Pflichtschritt. In allen 27 Einheiten führt Excel-Lab durch den Abschluss und erklärt die getrennte Sicherung der Arbeitsmappe und des Lernstands. L1.1 zeigt eine ausgefüllte Beispielzeile. Die Formelsammlung bietet zu allen 27 Einträgen eine Detailseite mit einem Excel-Beispiel. Das zentrale Notizbuch speichert Notizen und Skizzen im Lernprofil. Die Kapitelpfeile und das Lernpfad-Menü erleichtern den Wechsel zwischen Einheiten.
+
 ## 0.36.0 – 2026-11-27
 
 Für alle 27 Lerneinheiten gibt es bebilderte A4-Merkblätter mit Kernaussagen, Beispielen und einer Frage zur Selbstkontrolle. Zum Abschluss gehören der Download und die Lesebestätigung. Im Lernpfad können Lernende zusätzlich eigene Kapitelnotizen festhalten und über den Druckdialog als PDF speichern.

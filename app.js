@@ -19,6 +19,12 @@
   }
 
   const { stages, lessons, formulas } = content;
+  const formulaDetails = window.EXCEL_LAB_FORMULA_DETAILS || {};
+  const formulasById = new Map(formulas.flatMap(formula => {
+    const detail = formulaDetails[formula.name];
+    return detail ? [[detail.id, { ...formula, detail }]] : [];
+  }));
+  const siteTitle = document.title;
   const nagold = window.EXCEL_LAB_NAGOLD || null;
   // Speichern, Laden und Profilbereinigung teilen Startseite und Lernseiten (save-core.js).
   const saveCore = window.ExcelLabSave;
@@ -27,7 +33,7 @@
   const STORAGE_KEY = "excelLab.state.v1";
   const RESCUE_KEY = "excelLab.state.rescue.v1";
   const VERSION = 1;
-  const APP_VERSION = "0.36.0";
+  const APP_VERSION = "0.37.0";
   const notePrompts = ["Das kann ich jetzt", "Diese Formel oder Methode merke ich mir", "Darauf achte ich"];
   const noteExamples = {
     1: ["Ich baue eine Tabelle mit einer Zeile pro Artikel und beschrifteten Spalten auf.",
@@ -70,6 +76,7 @@
   let activeView = "dashboard";
   let activeStage = "1";
   let activeFormulaCategory = "all";
+  let activeFormula = null;
 
   function defaultState() {
     return {
@@ -240,20 +247,26 @@
     return lessons.find((lesson) => lessonAccess(lesson).unlocked && !getLessonProgress(lesson.id).completed) || lessons[0];
   }
 
-  function setView(view, updateHash = true) {
+  function setView(view, updateHash = true, formula = null) {
     if (!routeMap[view]) view = "dashboard";
+    const previousFormula = activeFormula;
+    activeFormula = view === "formulas" ? formula : null;
     activeView = view;
     $$('[data-view-panel]').forEach((panel) => {
-      const active = panel.dataset.viewPanel === view;
+      const active = panel.dataset.viewPanel === (activeFormula ? "formulaDetail" : view);
       panel.hidden = !active;
       panel.classList.toggle("is-active", active);
     });
     $$(".nav-link").forEach((button) => button.classList.toggle("is-active", button.dataset.view === view));
     if (updateHash) history.replaceState(null, "", `#${routeMap[view]}`);
     if (view === "learning") renderLessons();
-    if (view === "formulas") renderFormulas();
+    document.title = activeFormula ? `${activeFormula.name} · Formelsammlung · Excel-Lab` : siteTitle;
+    if (activeFormula) renderFormulaDetail(activeFormula);
+    else if (view === "formulas") renderFormulas();
     renderLocationPath();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (activeFormula) $("#formula-detail-heading").focus({ preventScroll: true });
+    else if (previousFormula && view === "formulas") $("#formula-list-heading").focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: activeFormula || previousFormula ? "instant" : "smooth" });
   }
 
   function renderLocationPath() {
@@ -262,7 +275,9 @@
     if (activeView === "learning") detail = stage
       ? `<a href="#lernpfad/${stage.id}" aria-current="page" title="Lernfortschritt ${stage.id}">${escapeHtml(stage.code)}</a>`
       : '<a href="#lernpfad" aria-current="page">Lernpfad</a>';
-    if (activeView === "formulas") detail = '<a href="#formeln" aria-current="page">Formelsammlung</a>';
+    if (activeView === "formulas") detail = activeFormula
+      ? `<a href="#formeln">Formelsammlung</a><span aria-hidden="true">›</span><a href="#formeln/${activeFormula.detail.id}" aria-current="page">${escapeHtml(activeFormula.name)}</a>`
+      : '<a href="#formeln" aria-current="page">Formelsammlung</a>';
     if (activeView === "sources") detail = '<a href="#quellen" aria-current="page">Quellen</a>';
     // Der Pfad beginnt mit „Übersicht“ (Wunsch Jakob, 16.10.2026: ohne „BPE1“).
     $("#location-path").innerHTML = detail
@@ -276,7 +291,8 @@
       activeStage = stageId;
       renderStageFilters();
     }
-    setView(routeMapReverse[route] || "dashboard", false);
+    const formula = route === routeMap.formulas ? formulasById.get(stageId) : null;
+    setView(routeMapReverse[route] || "dashboard", false, formula);
     if (route === routeMap.learning && lessonId === "merkzettel") {
       const note = document.getElementById(`merkzettel-${stageId}`);
       if (note) {
@@ -327,9 +343,20 @@
 
     const next = nextLesson();
     const continueButton = $("#continue-button");
-    const continueLabel = stats.completed === 0 ? "Lernpfad starten" : stats.completed === stats.total ? "Lernpfad wiederholen" : "Weiterlernen";
+    const reviewing = stats.completed === stats.total;
+    const progress = currentProfile()?.progress?.[next.id];
+    const started = Object.values(progress?.reading || {}).some(confirmed => confirmed === true);
+    const flow = window.EXCEL_LAB_LESSON_STEPS?.[next.id];
+    const action = saveCore.nextLessonAction(progress, flow?.steps, flow?.checks);
+    const continueLabel = reviewing ? "Lernpfad wiederholen" : `${next.code} ${started ? "fortsetzen" : "starten"}`;
     continueButton.innerHTML = `${continueLabel} <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>`;
     continueButton.dataset.lessonId = next.id;
+    continueButton.dataset.resume = String(!reviewing && started);
+    const nextAction = $("#home-next-action");
+    nextAction.textContent = reviewing ? "" : action.label;
+    nextAction.hidden = reviewing;
+    if (reviewing) continueButton.removeAttribute("aria-describedby");
+    else continueButton.setAttribute("aria-describedby", nextAction.id);
 
     // Use the same normalized statistics as the learning path.
     stages.forEach((stage) => {
@@ -358,6 +385,8 @@
     renderLocationPath();
     const query = ($("#lesson-search")?.value || "").trim().toLocaleLowerCase("de");
     const filteredStages = stages.filter((stage) => activeStage === "all" || String(activeStage) === String(stage.id));
+    const existingGroups = new Map($$(".stage-units[data-units-overview]").map(group => [group.dataset.unitsStage, group.open]));
+    const nextStage = lessons.find(lesson => !getLessonProgress(lesson.id).completed)?.stage || stages.at(-1)?.id;
     let visibleCount = 0;
     const blocks = filteredStages.map((stage) => {
       const stageLessons = lessons.filter((lesson) => {
@@ -374,14 +403,17 @@
             <span class="stage-badge">${escapeHtml(stage.code)}</span>
             <div>
               <h2>${escapeHtml(stage.title)}</h2>
-              <p>${escapeHtml(stage.curriculum)} · ${stageLessons.length} sichtbare Lerneinheiten</p>
+              <p>${escapeHtml(stage.curriculum)} · ${stageLessons.length} Lerneinheiten</p>
             </div>
           <span class="stage-progress"><strong>${stats.completed}/${stats.total}</strong> erledigt</span>
           </header>
           <div class="stage-progress-bar" aria-label="${stats.percent} Prozent in ${escapeHtml(stage.code)} abgeschlossen"><span style="--width:${stats.percent}%;--stage-color:${stage.color}"></span></div>
-          <div class="lesson-cards">
-            ${stageLessons.map((lesson) => lessonCard(lesson, stage)).join("")}
-          </div>
+          <details class="stage-units" data-units-stage="${stage.id}" ${activeStage === "all" && !query ? "data-units-overview" : ""} ${query || activeStage !== "all" || (existingGroups.get(String(stage.id)) ?? (stage.id === nextStage)) ? "open" : ""}>
+            <summary>Lerneinheiten ${escapeHtml(stage.code)}</summary>
+            <div class="lesson-cards">
+              ${stageLessons.map((lesson) => lessonCard(lesson, stage)).join("")}
+            </div>
+          </details>
           ${query ? "" : chapterNote(stage)}
         </section>`;
     }).join("");
@@ -497,18 +529,20 @@
       const haystack = [formula.name, formula.category, formula.syntax, formula.description, formula.example].join(" ").toLocaleLowerCase("de");
       return categoryMatches && (!query || haystack.includes(query));
     });
-    $("#formula-grid").innerHTML = visible.map((formula, index) => `
+    $("#formula-grid").innerHTML = visible.map((formula) => {
+      const detail = formulaDetails[formula.name];
+      const title = escapeHtml(formula.name);
+      return `
       <article class="formula-card">
         <div class="formula-card-header">
-          <div><span class="category">${escapeHtml(formula.category)}</span><h2>${escapeHtml(formula.name)}</h2></div>
-          <button class="copy-button" type="button" data-copy-formula="${escapeHtml(formula.syntax)}" aria-label="Formel ${escapeHtml(formula.name)} kopieren" title="Formel kopieren">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
-          </button>
+          <div><span class="category">${escapeHtml(formula.category)}</span><h2>${detail ? `<a class="formula-card-link" href="#formeln/${detail.id}">${title}</a>` : title}</h2></div>
+          ${formulaCopyButton(formula.syntax, `Formel ${formula.name} kopieren`)}
         </div>
         <p>${escapeHtml(formula.description)}</p>
         <code class="formula-code">${escapeHtml(formula.syntax)}</code>
         <div class="formula-example"><strong>Beispiel</strong><span>${escapeHtml(formula.example)}</span></div>
-      </article>`).join("");
+      </article>`;
+    }).join("");
     // Glossar: unter „Alle“ nach den Formeln, unter „Glossar“ allein; die Suche gilt für beides.
     const showGlossary = activeFormulaCategory === "all" || activeFormulaCategory === GLOSSARY_FILTER;
     const terms = showGlossary ? glossary.filter((entry) => !query || [entry.term, entry.text, entry.lesson].join(" ").toLocaleLowerCase("de").includes(query)) : [];
@@ -521,18 +555,82 @@
     $("#formula-empty").hidden = visible.length > 0 || terms.length > 0;
   }
 
-  function openLesson(lessonId) {
+  function formulaCopyButton(formula, label) {
+    if (!formula.startsWith("=")) return "";
+    return `<button class="copy-button" type="button" data-copy-formula="${escapeHtml(formula)}" aria-label="${escapeHtml(label)}" title="Formel kopieren">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+    </button>`;
+  }
+
+  function renderFormulaDetail({ name, category, description, detail }) {
+    const { cells, target, formula, result, task, explanation, practice, fix } = detail;
+    const addresses = [...Object.keys(cells), target];
+    const columns = addresses.map(address => address.charCodeAt(0));
+    const rows = addresses.map(address => Number(address.slice(1)));
+    const firstColumn = Math.min(...columns);
+    const firstRow = Math.min(...rows);
+    const letters = Array.from({ length: Math.max(...columns) - firstColumn + 1 }, (_, i) => String.fromCharCode(firstColumn + i));
+    const numbers = Array.from({ length: Math.max(...rows) - firstRow + 1 }, (_, i) => firstRow + i);
+    $("#view-formula-detail").innerHTML = `
+      <div class="page-shell page-shell-narrow formula-detail">
+        <header class="page-intro">
+          <a class="formula-back" href="#formeln">‹ Zur Formelsammlung</a>
+          <p class="eyebrow">${escapeHtml(category)}</p>
+          <h1 id="formula-detail-heading" tabindex="-1">${escapeHtml(name)}</h1>
+          <p>${escapeHtml(description)}</p>
+        </header>
+        <section class="formula-detail-panel" aria-labelledby="formula-sheet-heading">
+          <h2 id="formula-sheet-heading">Beispiel in Excel</h2>
+          <p>${escapeHtml(task)}</p>
+          <div class="formula-sheet">
+            <div class="formula-detail-bar">
+              <strong>${target}</strong><span aria-hidden="true">fx</span>
+              <code>${escapeHtml(formula)}</code>
+              ${formulaCopyButton(formula, "Beispielformel kopieren")}
+            </div>
+            <div class="formula-sheet-scroll" tabindex="0" role="region" aria-label="Tabellenblatt">
+              <table aria-label="Zellwerte im Excel-Beispiel">
+                <thead><tr><td></td>${letters.map(letter => `<th scope="col">${letter}</th>`).join("")}</tr></thead>
+                <tbody>${numbers.map(row => `<tr><th scope="row">${row}</th>${letters.map(letter => {
+                  const address = letter + row;
+                  return address === target
+                    ? `<td class="formula-result">${escapeHtml(result)}</td>`
+                    : `<td>${escapeHtml(cells[address] ?? "")}</td>`;
+                }).join("")}</tr>`).join("")}</tbody>
+              </table>
+            </div>
+          </div>
+          <p class="formula-result-caption"><strong>${formula.startsWith("=") ? "Ergebnis" : "Anzeige"} in ${target}</strong> ${escapeHtml(result)}</p>
+        </section>
+        <section class="formula-detail-panel" aria-labelledby="formula-explanation-heading">
+          <h2 id="formula-explanation-heading">${category === "Fehlermeldungen" ? "Warum erscheint das?" : "So funktioniert es"}</h2>
+          <p>${escapeHtml(explanation)}</p>
+          <h3>In Excel ausprobieren</h3>
+          <p>${formula.startsWith("=") ? `Übertrage die Eingabewerte aus der Tabelle. Gib in die markierte Zelle ${target} die Formel aus der Bearbeitungsleiste ein und drücke die Eingabetaste. ` : ""}${Object.values(cells).some(value => value.includes("€")) ? "Gib Eurobeträge als Zahlen ein und wähle dafür das Währungsformat. " : ""}${escapeHtml(practice)}</p>
+          ${fix ? `<div class="formula-detail-bar formula-fix"><code>${escapeHtml(fix)}</code>${formulaCopyButton(fix, "Korrigierte Formel kopieren")}</div>` : ""}
+        </section>
+      </div>`;
+  }
+
+  function openLesson(lessonId, trigger) {
     const lesson = lessons.find((item) => item.id === lessonId);
     if (!lesson) return;
-    if (!window.EXCEL_LAB_DEV?.enabled && !ensureProfile()) return;
     const access = lessonAccess(lesson);
+    if (!access.unlocked && trigger?.matches(".nav-chapter-link")) {
+      window.ExcelLabNav.showChapterLock(trigger, lessons[access.index - 1].code);
+      return;
+    }
+    if (!window.EXCEL_LAB_DEV?.enabled && !ensureProfile()) return;
     if (!access.unlocked) {
       showToast(`Dieses Kapitel wird freigeschaltet, sobald ${lessons[access.index - 1].code} abgeschlossen ist.`);
       return;
     }
     closeLearningMenu();
     // Jede Einheit hat eine eigene Lernseite (tests/lessons.test.js erzwingt das).
-    if (lesson.page) window.location.href = lesson.page;
+    if (lesson.page) {
+      const resume = trigger?.id === "continue-button" && trigger.dataset.resume === "true";
+      window.location.href = resume ? `${lesson.page}#fortsetzen` : lesson.page;
+    }
   }
 
   function openProfileDialog() {
@@ -665,7 +763,7 @@
     state = staged;
     window.dispatchEvent(new Event("excel-lab-progress-change"));
     renderAll();
-    showToast("Lernstand erfolgreich geladen.");
+    showToast(saveCore.describeLoadedProfile(currentProfile()), 8500);
   }
 
   async function loadProgressFile() {
@@ -848,7 +946,7 @@
       }
 
       const lessonButton = event.target.closest("[data-open-lesson]");
-      if (lessonButton) openLesson(lessonButton.dataset.openLesson);
+      if (lessonButton) openLesson(lessonButton.dataset.openLesson, lessonButton);
 
       const stageFilter = event.target.closest("[data-stage-filter]");
       if (stageFilter) {
@@ -918,7 +1016,7 @@
     });
     $("#reset-button").addEventListener("click", resetProgress);
     $("#rescue-button").addEventListener("click", downloadRescueCopy);
-    $("#continue-button").addEventListener("click", (event) => openLesson(event.currentTarget.dataset.lessonId));
+    $("#continue-button").addEventListener("click", (event) => openLesson(event.currentTarget.dataset.lessonId, event.currentTarget));
 
     $("#profile-form").addEventListener("submit", (event) => {
       event.preventDefault();
@@ -939,7 +1037,7 @@
       event.target.setCustomValidity("");
     });
     $$("#profile-edit-form input").forEach((input) => input.addEventListener("input", () => input.setCustomValidity("")));
-    $$('dialog').forEach((dialog) => {
+    $$('dialog:not(.notebook-dialog)').forEach((dialog) => {
       dialog.addEventListener("click", (event) => {
         if (event.target === dialog) dialog.close();
       });

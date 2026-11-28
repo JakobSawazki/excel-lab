@@ -22,6 +22,32 @@ function load() {
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const done = { completed: true, teacherChecked: true, masteryPassed: true, checks: [true, true, true] };
 
+test("Notizbücher behalten Text und Farbstriche pro Kapitel und Einheit in der Speicherdatei", () => {
+  const { core } = load();
+  const stroke = { color: "blue", points: [[0, 0], [75, 120], [1000, 600]], size: "bold" };
+  const eraserStroke = { color: "erase", points: [[75, 120]] };
+  const notebooks = {
+    personal: { text: "Eigene Fragen", strokes: [] },
+    l1: { text: "Mein Lernschritt", strokes: [] },
+    "l1-1": { text: "Menge × Preis", strokes: [stroke, eraserStroke], textColor: "blue", background: "cream" },
+    "l1-3": { text: "", strokes: [], background: "mint" }
+  };
+  const profile = core.normalizeProfile({ name: "tes.pro", className: "TEST", notebooks: {
+    ...notebooks,
+    unknown: { text: "Ungültiger Abschnitt" },
+    "l1-2": { textColor: ["red"], background: "url(https://invalid.example/)", strokes: [{ color: "bad", points: [[0, 0]] }, { color: "red", points: [[-1, 4]] }] }
+  } });
+  const payload = plain(core.buildPayload(profile, "0.36.0"));
+  assert.deepEqual(plain(core.prepareImport(payload).notebooks), notebooks);
+  delete payload.profile.notebooks;
+  const state = { profiles: [profile] };
+  assert.equal(core.mergeImport(state, payload, message => {
+    assert.match(message, /Notizen und Skizzen/);
+    return false;
+  }), "cancelled");
+  assert.deepEqual(plain(state.profiles[0].notebooks), notebooks);
+});
+
 test("PDF- und Lesestatus bleiben beim Speichern und Laden am richtigen Ort", () => {
   const { core } = load();
   const profile = core.normalizeProfile({ name: "tes.pro", progress: {

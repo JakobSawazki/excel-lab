@@ -113,10 +113,11 @@
   const tools = document.createElement("div");
   tools.className = "lesson-reading-tools";
   tools.setAttribute("role", "toolbar");
-  tools.setAttribute("aria-label", "Textmarker");
+  tools.setAttribute("aria-label", "Textmarker und Notizbuch");
   tools.innerHTML = `<span class="reading-tools-icon" title="Textmarker: Text auswählen, dann Farbe wählen" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></span>
     ${COLORS.map(([color, name]) => `<button class="marker-swatch" type="button" data-highlight-color="${color}" title="${name} markieren" aria-label="${name} markieren"><span></span></button>`).join("")}
-    <button class="marker-swatch marker-erase" type="button" data-highlight-color="erase" title="Markierung entfernen" aria-label="Markierung im ausgewählten Text entfernen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>`;
+    <button class="marker-swatch marker-erase" type="button" data-highlight-color="erase" title="Markierung entfernen" aria-label="Markierung im ausgewählten Text entfernen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
+    <button class="marker-swatch reading-notebook" type="button" data-notebook="${lesson.id}" title="Notizbuch öffnen" aria-label="Notizbuch öffnen" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M4 7h3m-3 5h3m-3 5h3m6-8h4m-4 4h4"/></svg></button>`;
   root.prepend(tools);
 
   let selected = [];

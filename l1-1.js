@@ -7,5 +7,9 @@
     save: "Der Lernstand im Browser und deine Excel-Arbeitsmappe sind zwei getrennte Dateien. Speichere die Arbeitsmappe selbst in Excel."
   };
 
-  window.ExcelLabLesson.start({ id: "l1-1", answers: masteryAnswers, hints: masteryHints });
+  window.ExcelLabLesson.start({ id: "l1-1",
+    answers: masteryAnswers,
+    hints: masteryHints,
+    teacherPrompt: "Zeige deiner Lehrkraft deine Excel-Datei. Erkläre an einer Zeile, wie du den Gesamtpreis berechnet hast. Setze den Haken nach ihrer Bestätigung."
+  });
 })();

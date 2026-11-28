@@ -18,6 +18,45 @@
   const IMPORT_BACKUP_KEY = "excelLab.importBackup.v1";
   const nagold = () => window.EXCEL_LAB_NAGOLD || null;
   const NOTE_LIMIT = 500;
+  const NOTEBOOK_LIMITS = Object.freeze({ text: 8000, strokes: 80, points: 180, width: 1000, height: 600 });
+  const NOTEBOOK_COLORS = Object.freeze({
+    ink: "#18382e", green: "#167244", blue: "#175dad", purple: "#723bb0", red: "#b83240", orange: "#9b500a"
+  });
+  const NOTEBOOK_SIZES = Object.freeze({ fine: 2, normal: 4, bold: 8 });
+  const NOTEBOOK_TEXT_STYLES = Object.freeze({
+    textColor: Object.freeze({ standard: "Standard", green: "Grün", blue: "Blau", purple: "Violett", red: "Rot" }),
+    background: Object.freeze({ standard: "Standard", white: "Weiß", cream: "Creme", mint: "Mint", graphite: "Graphit" })
+  });
+  const notebookKeys = new Set(["personal", ...lessons.map(lesson => lesson.id), ...(stages || []).map(stage => `l${stage.id}`)]);
+
+  function normalizeNotebook(entry) {
+    const text = typeof entry?.text === "string" ? entry.text.slice(0, NOTEBOOK_LIMITS.text) : "";
+    const strokes = (Array.isArray(entry?.strokes) ? entry.strokes.slice(0, NOTEBOOK_LIMITS.strokes) : [])
+      .flatMap(stroke => {
+        const color = stroke?.color;
+        if (typeof color !== "string" || (color !== "erase" && !Object.hasOwn(NOTEBOOK_COLORS, color))
+          || !Array.isArray(stroke.points)) return [];
+        const points = stroke.points.slice(0, NOTEBOOK_LIMITS.points).filter(point =>
+          Array.isArray(point) && point.length === 2 && point.every(Number.isInteger)
+          && point[0] >= 0 && point[0] <= NOTEBOOK_LIMITS.width && point[1] >= 0 && point[1] <= NOTEBOOK_LIMITS.height);
+        const size = stroke.size;
+        const customSize = color !== "erase" && typeof size === "string" && size !== "normal" && Object.hasOwn(NOTEBOOK_SIZES, size);
+        return points.length ? [{ color, points, ...(customSize ? { size } : {}) }] : [];
+      });
+    const { textColor, background } = entry || {};
+    return {
+      text, strokes,
+      ...(typeof textColor === "string" && textColor !== "standard" && Object.hasOwn(NOTEBOOK_TEXT_STYLES.textColor, textColor) ? { textColor } : {}),
+      ...(typeof background === "string" && background !== "standard" && Object.hasOwn(NOTEBOOK_TEXT_STYLES.background, background) ? { background } : {})
+    };
+  }
+
+  function normalizeNotebooks(notebooks) {
+    return Object.fromEntries([...notebookKeys].flatMap(key => {
+      const entry = normalizeNotebook(notebooks?.[key]);
+      return entry.text || entry.strokes.length || entry.textColor || entry.background ? [[key, entry]] : [];
+    }));
+  }
 
   function normalizeChapterNotes(notes) {
     return Object.fromEntries((stages || []).flatMap(({ id }) => {
@@ -107,6 +146,7 @@
   function normalizeProfile(profile, previous) {
     assertNagoldEntries(profile);
     const chapterNotes = normalizeChapterNotes(profile?.chapterNotes);
+    const notebooks = normalizeNotebooks(profile?.notebooks);
     const safeProgress = {};
     if (profile && profile.progress && typeof profile.progress === "object") {
       lessons.forEach((lesson) => {
@@ -142,6 +182,7 @@
       updatedAt: typeof profile?.updatedAt === "string" ? profile.updatedAt : previous?.updatedAt || new Date().toISOString(),
       progress: safeProgress,
       ...(Object.keys(chapterNotes).length ? { chapterNotes } : {}),
+      ...(Object.keys(notebooks).length ? { notebooks } : {}),
       // EP-Tabelle: alte Lernstände erhalten je abgeschlossener Einheit eine Zeile.
       // Ohne nagold.js bleiben die vorhandenen Zeilen unverändert erhalten.
       nagoldEntries: rules ? rules.entriesFor(profile) : Array.isArray(profile?.nagoldEntries) ? profile.nagoldEntries : [],
@@ -192,6 +233,24 @@
     const date = new Date(item.savedAt);
     const when = Number.isNaN(date.getTime()) ? "Zeit unbekannt" : new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" }).format(date);
     return `${when} · ${String(by.accountName || item.payload.profile.name || "").slice(0, 40)} · ${Number(by.points) || 0} XP · ${Number(by.nagold) || 0} EP`;
+  }
+
+  function describeLoadedProfile(profile) {
+    return `Lernstand erfolgreich geladen. ${profile.name} · ${profile.className} · ${completedCount(profile)} von ${lessons.length} Einheiten abgeschlossen · ${xp(profile)} XP · ${nagold()?.total(profile) || 0} EP.`;
+  }
+
+  function nextLessonAction(progress, steps, checkCount) {
+    if (!steps) return { kind: "step", label: "Aktuellen Pflichtabschnitt öffnen" };
+    const step = steps.find(([key]) => progress?.reading?.[key] !== true);
+    if (step) return { kind: "step", key: step[0], label: step[1] };
+    if (!progress?.masteryPassed) return { kind: "mastery", label: "Verständnis-Check beantworten" };
+    if (Array.from({ length: checkCount }, (_, index) => progress.checks?.[index]).some(checked => !checked)) {
+      return { kind: "checks", label: "Eigene Arbeit prüfen" };
+    }
+    if (!progress.teacherChecked) return { kind: "teacher", label: "Auf Rückmeldung der Lehrkraft warten" };
+    if (!progress.summaryDownloaded) return { kind: "download", label: "Merkblatt herunterladen" };
+    if (!progress.summaryRead) return { kind: "summary", label: "Merkblatt lesen und bestätigen" };
+    return { kind: "complete", label: "Lerneinheit abschließen" };
   }
 
   // Erzeugt die Speicherdatei, bietet sie zum Download an und merkt sie sich.
@@ -391,6 +450,10 @@
         JSON.stringify(entry) !== JSON.stringify(imported.chapterNotes?.[id]))) {
         warnings.push("Die Datei enthält andere oder weniger Einträge auf deinen Excel-Merkzetteln.");
       }
+      if (Object.entries(normalizeNotebooks(existing.notebooks)).some(([id, entry]) =>
+        JSON.stringify(entry) !== JSON.stringify(imported.notebooks?.[id]))) {
+        warnings.push("Die Datei enthält andere oder weniger Notizen und Skizzen in deinen Notizbüchern.");
+      }
       if (completedCount(imported) < completedCount(existing)) warnings.push(`Die Datei enthält weniger abgeschlossene Einheiten (${completedCount(imported)}) als dein Stand in diesem Browser (${completedCount(existing)}).`);
       if (missingRows || xp(imported) < xp(existing)) warnings.push(`EP: ${nagold().total(existing)} → ${nagold().total(imported)}. Vorhandene EP-Zeilen oder XP fehlen bzw. sind verändert.`);
       if (warnings.length && !confirm(`${warnings.join("\n")}\nTrotzdem laden? Der bisherige Browserstand wird zuvor lokal gesichert.`)) return "cancelled";
@@ -447,6 +510,8 @@
       wrapper.append(tip);
       button.addEventListener("click", action);
     }
+    const themeButton = saveButton.closest(".header-actions")?.querySelector("#theme-toggle, #lesson-theme-toggle");
+    if (themeButton) loadButton.closest(".file-action").after(themeButton);
     const manager = document.querySelector("#manager-dialog");
     const tools = document.createElement("button");
     tools.id = "save-manager-button";
@@ -485,8 +550,9 @@
 
   window.ExcelLabSave = Object.freeze({
     NOTE_LIMIT, normalizeChapterNotes,
+    NOTEBOOK_LIMITS, NOTEBOOK_COLORS, NOTEBOOK_SIZES, NOTEBOOK_TEXT_STYLES, normalizeNotebook,
     FORMAT, SAVES_KEY, DEVICE_KEY, LESSON_XP, createId, deviceId, completedCount, bonusSolved, xpStats, xp, normalizeProfile,
-    buildPayload, fileName, recentSaves, remember, describeSave, download, mergeImport, isSaveShortcut, isLoadShortcut, bindFileActions, notify, normalizeHighlights, MARK_COLORS,
+    buildPayload, fileName, recentSaves, remember, describeSave, describeLoadedProfile, nextLessonAction, download, mergeImport, isSaveShortcut, isLoadShortcut, bindFileActions, notify, normalizeHighlights, MARK_COLORS,
     MAX_FILE_BYTES, IMPORT_BACKUP_KEY, readFile, prepareImport, persistImport, upgradePayload, bindUpgradeControl
   });
 })();

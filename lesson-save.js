@@ -61,8 +61,8 @@
     try {
       const profile=current(readState());
       if(!profile) { render(); if(!dialog.open) dialog.showModal(); message("Lege zuerst auf der Startseite ein Profil an oder lade deine Speicherdatei über das Laden-Symbol."); return false; }
-      core.download(profile,appVersion);
-      render(); message("Speicherdatei zum Download bereitgestellt.");
+      const fileName=core.download(profile,appVersion);
+      render(); message(`Speicherdatei zum Download bereitgestellt. ${fileName}`);
       return true;
     } catch(error) { message(error.message||"Die Speicherdatei konnte nicht erstellt werden."); return false; }
   }
@@ -73,7 +73,7 @@
     core.persistImport(state);
     window.dispatchEvent(new StorageEvent("storage",{key:KEY,storageArea:localStorage}));
     window.dispatchEvent(new Event("excel-lab-progress-change"));
-    render(); message("Lernstand erfolgreich geladen.");
+    render(); message(core.describeLoadedProfile(current(state)));
   }
   async function importFile(file) {
     if(!file) return;
@@ -93,6 +93,7 @@
   $(".dialog-close").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("click",event=>{if(event.target===dialog) dialog.close();});
   $("#export-button").addEventListener("click",exportProgress);
+  document.addEventListener("click",event=>{if(event.target.closest("[data-save-progress]")) exportProgress();});
   $("#import-button").addEventListener("click",pickFile);
   $("#import-file").addEventListener("change",event=>importFile(event.target.files?.[0]));
   $("#recent-load").addEventListener("click",()=>{try {const item=savedList()[Number($("#recent-saves").value)];if(item) applyPayload(item.payload);} catch(error){message(error.message||"Der Speicherstand konnte nicht geladen werden.");}});

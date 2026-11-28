@@ -1,9 +1,15 @@
 "use strict";
 // Synthetic profiles only; local public assets, no external requests.
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
 const { chromium } = require(process.env.EXCEL_LAB_PLAYWRIGHT || "C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
 const { loadContent } = require("../helpers.cjs");
 const lessons = loadContent().lessons;
+const stepIndex = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../../lesson-steps.js"), "utf8"), stepIndex);
+const indexedFlow = JSON.parse(JSON.stringify(stepIndex.window.EXCEL_LAB_LESSON_STEPS));
 const base = process.argv[2] || "http://127.0.0.1:4279/";
 const KEY = "excelLab.state.v1";
 (async () => {
@@ -33,7 +39,19 @@ const KEY = "excelLab.state.v1";
         assert.ok(count >= 2, lesson.id);
         const keys = await inputs.evaluateAll(inputs => inputs.map(input => input.dataset.readingBlock));
         assert.equal(new Set(keys).size, count, "unique stable keys");
-        assert.equal(await page.locator(".task-section [data-reading-block], .material-section [data-reading-block], .bonus-section [data-reading-block]").count(), 0);
+        const titles = await inputs.evaluateAll(inputs => inputs.map(input => {
+          const summary = input.closest("details").querySelector(":scope > summary");
+          const heading = summary.querySelector("h2, h3");
+          return (heading?.dataset.resumeLabel || heading?.textContent || summary.firstChild.textContent).trim();
+        }));
+        assert.deepEqual(indexedFlow[lesson.id], {
+          checks: await page.locator("[data-page-check]").count(),
+          steps: keys.map((key, index) => [key, titles[index]])
+        }, "Titel und Reihenfolge für den Wiedereinstieg stimmen mit der Lernseite überein");
+        assert.equal(await page.locator(".material-section [data-reading-block], .bonus-section [data-reading-block]").count(), 0);
+        assert.equal(await inputs.nth(1).isDisabled(), true, "spätere Schritte sind gesperrt");
+        await inputs.nth(1).evaluate(input => { input.closest("details").open = true; });
+        assert.equal(await inputs.nth(1).isHidden(), true, "Öffnen eines gesperrten Abschnitts zeigt keinen Inhalt");
         assert.equal(await page.locator("#page-reading-check").isChecked(), false);
         assert.equal(await page.locator("#page-reading-check").isDisabled(), true);
         if (lesson.id === "l1-2") {
@@ -50,6 +68,7 @@ const KEY = "excelLab.state.v1";
           } else await inputs.nth(i).check();
           assert.equal(await inputs.nth(i).evaluate(input => input.closest("details").open), false, "checked block collapses");
           assert.equal((await read()).reading[keys[i]], true);
+          assert.equal(await inputs.nth(i).isDisabled(), false, "bestätigte Schritte bleiben zum Nachschlagen erreichbar");
           if (i + 1 < count) {
             assert.equal(await inputs.nth(i + 1).evaluate(input => input.closest("details").open), true, "next block opens");
             assert.equal(await inputs.nth(i + 1).evaluate(input => input.closest("details").querySelector("summary") === document.activeElement), true, "keyboard focus follows");

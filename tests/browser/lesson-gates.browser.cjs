@@ -54,6 +54,12 @@ assert.equal(lessons.length, 27);
       const read = () => page.evaluate(id => JSON.parse(localStorage.getItem('excelLab.state.v1')).profiles[0].progress[id] || {}, lesson.id);
       const complete = () => page.locator('#page-complete-button').click();
       const openQuiz = () => page.evaluate(prefix => { document.getElementById(prefix + '-mastery-section').open = true; }, lesson.prefix);
+      const confirmSteps = async () => {
+        for (const input of await page.locator('[data-reading-block]').all()) {
+          assert.equal(await input.isEnabled(), true, lesson.id + ' Pflichtabschnitt freigegeben');
+          await input.check();
+        }
+      };
       const answer = async correct => {
         for (const [name, value] of Object.entries(lesson.answers)) await form.locator(`input[name="${name}"][value="${correct ? value : value === 'a' ? 'b' : 'a'}"]`).check();
       };
@@ -66,6 +72,10 @@ assert.equal(lessons.length, 27);
           assert.equal(await page.locator('#next-lesson-link').getAttribute('aria-disabled'), 'true');
         }
         await seed(prior);
+        assert.equal(await page.locator('#' + lesson.prefix + '-mastery-section').getAttribute('data-flow-locked'), '');
+        assert.equal(await page.locator('[data-summary-download]').isDisabled(), true);
+        assert.equal(await page.locator('.lesson-article a.button[href^="#"]').count(), 0);
+        await confirmSteps();
         await openQuiz();
         questions += Object.keys(lesson.answers).length;
         if (mode === 'all') {
@@ -77,10 +87,6 @@ assert.equal(lessons.length, 27);
           await answer(true); await submit();
           assert.equal((await read()).masteryPassed, true, 'correct quiz');
           assert.equal((await read()).completed, false, 'quiz alone must not complete');
-          for (const input of await page.locator('[data-reading-block]').all()) {
-            await input.evaluate(input => { input.closest('details').open = true; });
-            await input.check();
-          }
           await complete(); assert.equal((await read()).completed, false, 'work checks missing');
           for (const input of await page.locator('[data-page-check]').all()) await input.check();
           await complete(); assert.equal((await read()).completed, false, 'teacher confirmation missing');
@@ -111,7 +117,7 @@ assert.equal(lessons.length, 27);
           assert.equal((await read()).completed, false, 'withdrawn teacher confirmation');
           await seed({ ...prior, [lesson.id]: { completed: true, teacherChecked: true, checks: [true, true, true] } });
           assert.match(await page.locator(`#${lesson.prefix}-mastery-status`).textContent(), /bestanden/, 'legacy completion remains valid');
-          await seed(prior); await openQuiz(); await answer(true);
+          await seed(prior); await confirmSteps(); await openQuiz(); await answer(true);
         } else {
           await answer(true);
         }
@@ -130,10 +136,10 @@ assert.equal(lessons.length, 27);
         assert.equal(await form.locator('input:checked').count(), 0, 'profile switch retained old quiz answers');
         assert.equal(await form.locator('[data-result]').count(), 0, 'profile switch retained grading marks');
         assert.ok((await form.locator('.mastery-feedback').allTextContents()).every(text => text === ''), 'profile switch retained feedback');
-        await submit();
+        await form.evaluate(form => form.requestSubmit());
         assert.equal(await page.evaluate(id => Boolean(JSON.parse(localStorage.getItem('excelLab.state.v1')).profiles[1].progress[id]?.masteryPassed), lesson.id), false, 'other profile received stale pass');
         if (mode === 'all') {
-          await seed(prior); await openQuiz(); await answer(true);
+          await seed(prior); await confirmSteps(); await openQuiz(); await answer(true);
           await page.evaluate(() => { Storage.prototype.setItem = function () { throw new DOMException('Blocked', 'SecurityError'); }; });
           await submit(); assert.equal((await read()).masteryPassed || false, false, 'failed storage write');
           assert.doesNotMatch(await page.locator(`#${lesson.prefix}-mastery-status`).textContent(), /^Verständnis-Check bestanden/);

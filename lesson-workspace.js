@@ -74,7 +74,8 @@
     controls.className = "lesson-video-controls";
     controls.append(button, fallback);
     card.append(eyebrow, heading, description, privacy, controls, frame);
-    firstTask.before(card);
+    const setup = lessonId === "l1-1" ? document.querySelector("#material-heading")?.closest("details") : null;
+    (setup || firstTask).before(card);
   }
 
   addVideoTutorial();
@@ -95,22 +96,6 @@
     links.append(credit);
     lessonFooter.append(intro, links);
   }
-  function revealTarget() {
-    let id;
-    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
-    const target = document.getElementById(id);
-    if (!target) return;
-    let parent = target.closest("details");
-    while (parent) { parent.open = true; parent = parent.parentElement.closest("details"); }
-    if (target.closest(".lesson-disclosure")) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
-  }
-  document.querySelectorAll("[data-expand-lessons], [data-collapse-lessons]").forEach((button) => {
-    button.hidden = false;
-    button.addEventListener("click", () => {
-      const open = button.hasAttribute("data-expand-lessons");
-      button.closest(".lesson-article").querySelectorAll(".lesson-disclosure").forEach((section) => { section.open = open; });
-    });
-  });
   // Druckansicht: alle Abschnitte öffnen und danach den vorigen Zustand wiederherstellen.
   const printActions = document.querySelector(".lesson-workspace-actions");
   if (printActions) {
@@ -124,18 +109,14 @@
   }
   let openBeforePrint = null;
   window.addEventListener("beforeprint", () => {
-    const sections = Array.from(document.querySelectorAll(".lesson-article details"));
+    const sections = Array.from(document.querySelectorAll(".lesson-article details"))
+      .filter(section => !section.closest("[data-flow-locked]"));
     openBeforePrint = sections.map((section) => [section, section.open]);
     sections.forEach((section) => { section.open = true; });
   });
   window.addEventListener("afterprint", () => {
     (openBeforePrint || []).forEach(([section, open]) => { section.open = open; });
     openBeforePrint = null;
-  });
-  window.addEventListener("hashchange", revealTarget);
-  document.addEventListener("click", (event) => {
-    const link = event.target.closest('a[href^="#"]');
-    if (link && link.hash === location.hash) revealTarget();
   });
   function addExcelLinks(root) {
     if (window.EXCEL_LAB_DEPLOYMENT?.isPublicSite || !/^https?:$/.test(location.protocol)) return;
@@ -158,5 +139,4 @@
   addExcelLinks(document);
   const dialog = document.querySelector("#lesson-dialog-content");
   if (dialog) new MutationObserver(() => addExcelLinks(dialog)).observe(dialog, { childList: true });
-  revealTarget();
 })();

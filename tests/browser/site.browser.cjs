@@ -148,6 +148,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
       const { context, page, errors } = await open(browser, "l1-1.html", { state });
       try {
         const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).profiles[0].progress["l1-1"] || {}, KEY);
+        for (const input of await page.locator("[data-reading-block]").all()) await input.check();
         await page.evaluate(() => { document.querySelector("#l11-bonus-section").open = true; });
         assert.match(await page.locator("#l11-bonus-section .bonus-badge").innerText(), /\+50 XP/);
         await page.fill("#l11-bonus-input", "abc");
@@ -195,7 +196,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
           await page.goto(base + file);
           const prefix = file.slice(0, -5).replace("-", "");
           const workbook = file.slice(0, -5).toUpperCase().replace("-", ".") + ".xlsx";
-          assert.equal(await page.locator(".lesson-workbook code").first().innerText(), workbook, file);
+          assert.equal(await page.locator(".lesson-workbook code").first().textContent(), workbook, file);
           for (const [suffix, label] of [["", "Bonusaufgabe 1"], ["-2", "Bonusaufgabe 2"]]) {
             const instructions = await page.locator(`#${prefix}-bonus${suffix}-section .bonus-workbook`).textContent();
             assert.ok(instructions.includes(workbook) && instructions.includes(label), file);
@@ -268,6 +269,35 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
           assert.equal(await page.locator("#nav-stage-menu .nav-stage-entry").count(), 4);
           assert.equal(await page.locator("#nav-stage-menu .nav-chapter-link").count(), 27);
           assert.equal(await page.locator("#nav-stage-menu .nav-chapter-link.is-locked").count(), 25, "nur L1.1 und L1.2 offen");
+          const chapters = page.locator("#nav-stage-menu .nav-chapter-link");
+          assert.deepEqual(await chapters.locator(".nav-chapter-code").allTextContents(),
+            lessonFiles.map(name => name.slice(0, -5).toUpperCase().replace("-", ".")));
+          assert.equal(await chapters.nth(0).locator(".nav-chapter-status").textContent(), "Erledigt");
+          assert.equal(await chapters.nth(1).locator(".nav-chapter-status").innerHTML(), "");
+          assert.equal(await chapters.nth(2).locator(".nav-chapter-status rect").count(), 1);
+          assert.equal(await chapters.nth(2).locator("small").count(), 0);
+          await page.locator("#learning-path-button").hover();
+          const firstStage = page.locator('#nav-stage-menu [data-stage-open="1"]');
+          const trigger = await menu.boundingBox();
+          const panel = await page.locator("#nav-stage-menu").boundingBox();
+          const stage = await firstStage.boundingBox();
+          const gap = { x: stage.x + 12, y: (trigger.y + trigger.height + panel.y) / 2 };
+          assert.equal(await menu.evaluate((element, { x, y }) =>
+            element.contains(document.elementFromPoint(x, y)), gap), true, "Zwischenraum bleibt auch links vom Knopf Teil des Menüs");
+          await page.mouse.move(gap.x, gap.y, { steps: 10 });
+          await page.mouse.move(gap.x, stage.y + stage.height / 2, { steps: 8 });
+          assert.equal(await isOpen(), true, "diagonaler Mausweg lässt das Menü offen");
+          assert.equal(await page.locator("#nav-chapters-1").isVisible(), true, "Zeigen öffnet die Kapitel");
+          await page.mouse.move(trigger.x + trigger.width + 18, trigger.y + trigger.height / 2);
+          await page.waitForTimeout(550);
+          assert.equal(await isOpen(), true, "kurzer Umweg außerhalb schließt den Lernpfad nicht");
+          assert.equal(await page.locator("#nav-chapters-1").isVisible(), true, "Unterkapitel bleiben beim Umweg sichtbar");
+          await page.locator("#nav-chapters-1 .nav-chapter-link").first().hover();
+          assert.equal(await page.locator("#nav-chapters-1").isVisible(), true, "Kapitel erreichbar");
+          await page.locator('#nav-stage-menu [data-stage-open="2"]').hover();
+          await page.locator("#nav-chapters-2").waitFor({ state: "visible" });
+          assert.equal(await page.locator("#nav-chapters-1").isHidden(), true, "nur der gewählte Lernschritt ist offen");
+          await page.keyboard.press("Escape");
           await page.locator("[data-learning-toggle]").click();
           assert.equal(await isOpen(), true);
           assert.equal(await page.locator("#learning-path-button").getAttribute("aria-expanded"), "true");
@@ -275,8 +305,11 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
           assert.equal(await page.locator('[data-stage-toggle="1"]').getAttribute("aria-expanded"), "true");
           assert.equal(await page.locator("#nav-chapters-1").isVisible(), true);
           await page.locator("#nav-chapters-1 .nav-chapter-link").nth(2).click();
-          await page.locator("#toast-region .toast").filter({ hasText: "L1.2 abgeschlossen ist" }).waitFor();
+          const hint = page.getByRole("tooltip").filter({ hasText: "Schließe zuerst L1.2 ab." });
+          await hint.waitFor();
+          assert.ok(page.url().endsWith(file));
           await page.keyboard.press("Escape");
+          assert.equal(await hint.count(), 0);
           assert.equal(await isOpen(), false);
           assert.equal(await page.evaluate(() => document.activeElement.id), "learning-path-button");
           await page.locator("[data-learning-toggle]").click();
@@ -375,6 +408,163 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         assert.equal(await page.locator("#glossary").isHidden(), true);
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
+    });
+
+    await check("Formelsammlung: alle Detailseiten, Kartenflächen und Kopieren auf Desktop und Mobil", async () => {
+      for (const width of [1440, 390]) {
+        const { context, page, errors, failed } = await open(browser, "index.html#formeln", {
+          state: profileState, viewport: { width, height: 844 }
+        });
+        try {
+          await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+          const cards = page.locator("#formula-grid .formula-card");
+          const links = await cards.locator("h2 a").evaluateAll(elements =>
+            elements.map(link => ({ hash: link.hash, name: link.textContent })));
+          assert.equal(links.length, 27);
+          assert.equal(new Set(links.map(link => link.hash)).size, 27);
+          await cards.first().getByRole("button", { name: /kopieren/ }).click();
+          assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "=B4*C4");
+          assert.ok(page.url().endsWith("#formeln"));
+          for (const [index, { hash, name }] of links.entries()) {
+            await cards.nth(index).click({ position: { x: 8, y: 8 } });
+            await page.waitForURL(url => url.hash === hash);
+            const detail = page.locator("#view-formula-detail");
+            const heading = detail.getByRole("heading", { name, exact: true });
+            await heading.waitFor();
+            assert.equal(await detail.locator(".formula-result").count(), 1);
+            assert.ok((await detail.locator(".formula-result").textContent()).trim());
+            assert.ok((await detail.locator(".formula-detail-bar code").first().textContent()).trim());
+            assert.equal(await detail.getByRole("heading", { name: "In Excel ausprobieren" }).isVisible(), true);
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, name);
+            if (index === 0) {
+              assert.equal(await detail.locator(".formula-result").textContent(), "18,00 €");
+              await page.reload();
+              await heading.waitFor();
+              assert.ok((await page.title()).startsWith(name));
+              await detail.getByRole("button", { name: "Beispielformel kopieren" }).click();
+              assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "=B4*C4");
+              await detail.getByRole("link", { name: "Zur Formelsammlung" }).click();
+            } else {
+              await page.goBack();
+            }
+            await cards.first().waitFor();
+          }
+          assert.deepEqual(errors, []);
+          assert.deepEqual(failed, []);
+        } finally { await context.close(); }
+      }
+    });
+
+    await check("Schülerablauf: Einstieg, Wiedereinstieg, Abschluss und beide Speicherformate", async () => {
+      for (const width of [1440, 390]) {
+        const notes = { "l1-1": { text: "Preis mal Menge", strokes: [] } };
+        const seeded = JSON.stringify({ version: 1, theme: "dark", currentProfileId: "student", profiles: [{
+          id: "student", name: "ler.nen", className: "WGW EK1", progress: {}, notebooks: notes,
+          nagoldEntries: [{ date: "2026-10-15", time: "08:10", purpose: "Mitarbeit", points: 3 }]
+        }] });
+        const { context, page, errors } = await open(browser, "index.html", { state: seeded, viewport: { width, height: 900 } });
+        const nextAction = page.locator("#lesson-next-action");
+        const task = page.locator("details").filter({ has: page.locator("#aufgabe1-heading") });
+        const taskKey = "flow-task-aufgabe1-heading";
+        const inputs = page.locator("[data-reading-block]");
+        const current = () => page.evaluate(key => {
+          const state = JSON.parse(localStorage.getItem(key));
+          return state.profiles.find(profile => profile.id === state.currentProfileId);
+        }, KEY);
+        try {
+          await page.getByRole("button", { name: "L1.1 starten" }).click();
+          await page.waitForURL(base + "l1-1.html");
+          assert.equal(await task.locator(":scope > summary").getAttribute("aria-disabled"), "true");
+          const keys = await inputs.evaluateAll(elements => elements.map(input => input.dataset.readingBlock));
+          const taskIndex = keys.indexOf(taskKey);
+          assert.ok(taskIndex > 0);
+          assert.equal(keys[taskIndex - 1], "material-heading");
+          for (let i = 0; i < taskIndex; i++) await inputs.nth(i).check();
+          const example = task.locator(".l11-worked-example");
+          assert.deepEqual(await example.locator("tbody tr:first-child td").allTextContents(),
+            ["Getränkeart", "Einkaufspreis je Flasche", "Menge", "Gesamtpreis"]);
+          assert.deepEqual(await example.locator("tbody tr:last-child td").allTextContents(), ["Cola", "1,40", "30", "42"]);
+          assert.equal(await example.locator("code").textContent(), "=B2*C2");
+
+          const [reference] = await Promise.all([
+            page.waitForEvent("popup"), task.getByRole("link", { name: "SUMME nachschlagen (neuer Tab)" }).click()
+          ]);
+          await reference.getByRole("heading", { name: "SUMME", exact: true }).waitFor();
+          await reference.close();
+          assert.equal(await task.getAttribute("open"), "");
+
+          await page.goto(base + "index.html");
+          assert.equal(await page.locator("#home-next-action").textContent(), "Getränkeliste in Excel anlegen");
+          await page.getByRole("button", { name: "L1.1 fortsetzen" }).click();
+          await page.waitForURL(base + "l1-1.html#fortsetzen");
+          await page.waitForFunction(() => document.activeElement?.querySelector("#aufgabe1-heading") !== null
+            && document.activeElement?.matches("summary"));
+          await page.reload();
+          assert.equal(await task.getAttribute("open"), "");
+          assert.equal(await inputs.first().isDisabled(), false, "Frühere Schritte bleiben zum Nachschlagen verfügbar");
+          assert.equal(await inputs.last().isDisabled(), true, "Spätere Pflichtschritte bleiben gesperrt");
+          const locked = await context.newPage();
+          await locked.goto(base + "l1-2.html#fortsetzen");
+          assert.equal(await locked.locator("#l12-content").isHidden(), true, "Direktlink schaltet die nächste Einheit nicht frei");
+          await locked.close();
+          for (let i = taskIndex; i < keys.length; i++) await inputs.nth(i).check();
+          for (const [name, value] of Object.entries({ structure: "b", numbers: "c", save: "a" })) {
+            await page.locator(`#l11-mastery-form input[name="${name}"][value="${value}"]`).check();
+          }
+          await page.getByRole("button", { name: "Antworten prüfen" }).click();
+          await page.getByRole("button", { name: "Zum nächsten Schritt" }).click();
+          assert.match(await nextAction.innerText(), /Eigene Arbeit prüfen/);
+          for (const input of await page.locator("[data-page-check]").all()) await input.check();
+          assert.match(await nextAction.innerText(), /Auf Rückmeldung der Lehrkraft warten/);
+          assert.match(await nextAction.innerText(), /Erkläre an einer Zeile/);
+          await page.locator("#page-complete-button").click();
+          assert.equal(Boolean((await current()).progress["l1-1"].completed), false);
+          await page.locator("#page-teacher-check").check();
+          assert.match(await nextAction.innerText(), /Merkblatt herunterladen/);
+          await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Merkblatt als PDF herunterladen" }).click()]);
+          await page.locator("[data-summary-read]").check();
+          assert.match(await nextAction.innerText(), /Lerneinheit abschließen/);
+          await page.locator("#page-complete-button").click();
+          assert.equal((await current()).progress["l1-1"].completed, true);
+          assert.match(await page.locator(".lesson-files").innerText(), /Excel-Arbeitsmappe speichern[\s\S]*L1\.1\.xlsx[\s\S]*JSON-Datei/);
+          const [save] = await Promise.all([
+            page.waitForEvent("download"), page.getByRole("button", { name: "Excel-Lab-Lernstand sichern" }).click()
+          ]);
+          const payload = JSON.parse(fs.readFileSync(await save.path(), "utf8"));
+          assert.match(save.suggestedFilename(), /Excel-Lab_ler\.nen_.*\.json$/);
+          assert.equal(payload.exportedBy.points, 100);
+          assert.equal(payload.exportedBy.nagold, 8);
+          assert.deepEqual(payload.profile.notebooks, notes);
+
+          const importFile = (name, contents) => page.setInputFiles("#import-file", {
+            name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents))
+          });
+          await page.evaluate(key => localStorage.removeItem(key), KEY);
+          await page.reload();
+          await importFile(save.suggestedFilename(), payload);
+          await page.locator("#toast-region").getByText(/Lernstand erfolgreich geladen.*ler\.nen.*1 von 27.*100 XP.*8 EP/).waitFor();
+          const restored = await current();
+          assert.equal(restored.progress["l1-1"].completed, true);
+          assert.deepEqual(restored.nagoldEntries, payload.profile.nagoldEntries);
+          assert.deepEqual(restored.notebooks, notes);
+
+          const older = {
+            app: "Excel-Lab", version: 1, appVersion: "0.32.0", exportedBy: { nagold: 4 },
+            profile: { name: "alt.pro", className: "WGW EK1", progress: { "l1-1": { completed: true, checks: [true, true, true] } },
+              nagoldEntries: [{ date: "2026-10-14", time: "10:15", purpose: "Mitarbeit", points: 4 }],
+              chapterNotes: { 1: ["Tabellen planen", "SUMME", "Zelladressen"] } }
+          };
+          await page.goto(base + "index.html");
+          await importFile("aelterer-nagold-stand.json", older);
+          await page.getByText(/Lernstand erfolgreich geladen.*alt\.pro.*1 von 27.*100 XP.*4 EP/).waitFor();
+          const legacy = await current();
+          assert.equal(legacy.progress["l1-1"].completed, true);
+          assert.deepEqual(legacy.nagoldEntries, older.profile.nagoldEntries);
+          assert.deepEqual(legacy.chapterNotes, older.profile.chapterNotes);
+          assert.equal(await page.getByRole("button", { name: "L1.2 starten" }).isVisible(), true);
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
     });
 
     await check("Laden ersetzt dieselbe Person, fragt bei weniger Abschlüssen nach, legt andere neu an", async () => {
@@ -610,7 +800,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         assert.equal(await page.evaluate(() => sessionStorage.getItem("excelLab.openProfile")), null, "Merker verbraucht");
         await page.locator("#manager-dialog [data-close-dialog]").click();
         // Separate direct actions; history/tools are in the profile.
-        assert.deepEqual(await page.locator(".header-actions .icon-button").evaluateAll(buttons => buttons.map(button => button.id)), ["theme-toggle", "save-button", "load-button", "options-button"]);
+        assert.deepEqual(await page.locator(".header-actions button").evaluateAll(buttons => buttons.map(button => button.id)), ["save-button", "load-button", "theme-toggle", "options-button", "personal-notebook-button", "profile-button"]);
         await page.locator(".site-header .profile-button").click();
         await page.locator("#save-manager-button").click();
         assert.match(await page.locator("#save-status").innerText(), /nag\.old · WGW EK1 · 200 XP · 9 EP · 2\/27 erledigt/);
@@ -722,8 +912,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
       const { context, page, errors } = await open(browser, "l1-3.html", { state: seeded });
       const state = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
       try {
-        // Disketten-Symbol direkt neben dem Farbschema-Schalter.
-        assert.equal(await page.evaluate(() => document.querySelector("#save-button")?.closest(".file-action")?.previousElementSibling?.id), "lesson-theme-toggle");
+        assert.deepEqual(await page.locator(".header-actions button, .header-actions a.profile-button").evaluateAll(buttons => buttons.map(button => button.id)), ["save-button", "load-button", "lesson-theme-toggle", "options-button", "personal-notebook-button", "lesson-profile-link"]);
         await page.locator(".site-header .profile-button").click();
         await page.locator("#save-manager-button").click();
         assert.match(await page.locator("#save-status").innerText(), /sav\.les · WGW EK1 · 200 XP · 3 EP · 2\/27 erledigt/);
@@ -876,7 +1065,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
       // Lernseite: Pfad „Übersicht › L1 › L1.2“, Alt+S mit kurzer Rückmeldung.
       const lesson = await open(browser, "l1-2.html", { state });
       try {
-        assert.deepEqual(await lesson.page.locator(".location-path a").allInnerTexts(), ["Übersicht", "L1", "L1.2"]);
+        assert.deepEqual(await lesson.page.locator(".location-path > a").allInnerTexts(), ["Übersicht", "L1", "L1.2"]);
         assert.equal(await lesson.page.locator(".location-path .lesson-score-card").count(), 1, "Fortschritt in der Pfadleiste");
         const download = lesson.page.waitForEvent("download");
         await lesson.page.keyboard.press("Alt+s");
@@ -889,6 +1078,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
       try {
         const select = () => marker.page.evaluate(() => {
           const para = [...document.querySelectorAll("[data-highlight-block]")].find((e) => e.textContent.includes("Organisationsteam"));
+          para.closest("details").open = true;
           const walker = document.createTreeWalker(para, NodeFilter.SHOW_TEXT);
           let node; while ((node = walker.nextNode()) && !node.textContent.includes("Organisationsteam"));
           const at = node.textContent.indexOf("Organisationsteam");
@@ -899,6 +1089,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         await marker.page.locator('[data-highlight-color="coral"]').click();
         assert.equal(await marker.page.locator('mark[data-study-mark="coral"]').innerText(), "Organisationsteam");
         await marker.page.reload();
+        await marker.page.locator('mark[data-study-mark="coral"]').evaluate(mark => { mark.closest("details").open = true; });
         assert.equal(await marker.page.locator('mark[data-study-mark="coral"]').innerText(), "Organisationsteam", "bleibt nach Neuladen");
         const saved = await marker.page.evaluate((key) => JSON.parse(localStorage.getItem(key)).profiles[0].highlights["l1-1"], KEY);
         assert.deepEqual(saved.map((item) => [item.quote, item.color]), [["Organisationsteam", "coral"]]);

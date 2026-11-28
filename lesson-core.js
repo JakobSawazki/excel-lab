@@ -52,35 +52,108 @@
     const form = $(`#${prefix}-mastery-form`);
     const masteryStatus = $(`#${prefix}-mastery-status`);
     const masterySection = $(`#${prefix}-mastery-section`);
+    const pathNext = $("[data-path-next]");
     const dev = () => Boolean(window.EXCEL_LAB_DEV?.enabled);
     let state, profile;
 
-    // Stable per-block keys; tasks, optional material, sources and the quiz
-    // retain their own checks and are not additional reading obligations.
-    const readingBlocks = Array.from(document.querySelectorAll(".lesson-article > .lesson-disclosure"))
-      .filter((section) => !section.matches(".task-section, .material-section")
-        && section !== masterySection
-        && !/Quellen|Optional/i.test(section.querySelector(":scope > summary .section-index")?.textContent || ""))
+    const article = $(".lesson-article");
+    const introduction = article.querySelector(":scope > .lesson-workspace-intro");
+    const introSection = document.createElement("details");
+    introSection.className = "lesson-disclosure";
+    const introSummary = document.createElement("summary");
+    introSummary.textContent = "Einführung und Vorbereitung";
+    const introBody = document.createElement("div");
+    introBody.className = "lesson-disclosure-body";
+    const situation = introduction.previousElementSibling;
+    introduction.before(introSection);
+    if (situation?.matches(".l11-situation, p.important-note")) introBody.append(situation);
+    introBody.append(introduction);
+    introSection.append(introSummary, introBody);
+    introSection.open = true;
+
+    const cases = [...article.querySelectorAll(":scope > [id^='l38-case-']")];
+    if (cases.length) {
+      const group = document.createElement("details");
+      group.className = "lesson-disclosure";
+      group.id = "l38-case-work";
+      const summary = document.createElement("summary");
+      summary.textContent = "Zwei ausgewählte Fälle bearbeiten";
+      const body = document.createElement("div");
+      body.className = "lesson-disclosure-body";
+      cases[0].before(group);
+      body.append(...cases);
+      group.append(summary, body);
+    }
+
+    const sections = [...article.querySelectorAll(":scope > .lesson-disclosure")];
+    const sectionIndex = section => section.querySelector(":scope > summary .section-index")?.textContent || "";
+    const optional = section => section.matches(".material-section, .bonus-section, [id^='l38-case-']")
+      || /Quellen|Optional|Wahlaufgabe|^Transfer/.test(sectionIndex(section));
+    // Keep the identifiers of the previously saved information blocks.
+    const legacySections = sections.filter((section) => section !== introSection && section.id !== "l38-case-work"
+        && !section.matches(".task-section, .material-section")
+        && section !== masterySection && !/Quellen|Optional/i.test(sectionIndex(section)));
+    const readingBlocks = sections
+      .filter(section => section !== masterySection && !optional(section))
       .map((section, index) => {
         const summary = section.querySelector(":scope > summary");
         const heading = summary.querySelector("h2, h3");
-        const number = summary.querySelector(".section-index")?.textContent.match(/^\s*(\d+)/)?.[1];
-        const key = heading?.id || `section-${number || index + 1}`;
+        const title = (heading?.dataset.resumeLabel || heading?.textContent || summary.firstChild.textContent).trim();
+        const number = sectionIndex(section).match(/^\s*(\d+)/)?.[1];
+        const legacyIndex = legacySections.indexOf(section);
+        const key = legacyIndex >= 0 ? heading?.id || `section-${number || legacyIndex + 1}`
+          : section === introSection ? "flow-introduction" : `flow-task-${heading?.id || section.id || number || index + 1}`;
+        const isTask = !heading?.matches("#l21-task-heading, #l22-task-heading")
+          && (section.matches(".task-section, #l38-case-work") || /\b(?:Aufgabe[n]?|Arbeitsauftrag|Anwenden)\b/.test(sectionIndex(section)));
+        const action = section.id === "l38-case-work" ? "Zwei Fälle in Excel bearbeitet"
+          : isTask ? "Auftrag bearbeitet" : "Gelesen und verstanden";
         const label = document.createElement("label");
         label.className = "lesson-reading-check";
         const input = document.createElement("input");
         input.type = "checkbox";
         input.dataset.readingBlock = key;
-        input.setAttribute("aria-label", `${heading?.textContent || "Informationsblock"}: gelesen und verstanden`);
-        label.append(input, document.createTextNode("Gelesen und verstanden"));
+        input.setAttribute("aria-label", `${heading?.textContent || "Einführung"}: ${action}`);
+        label.append(input, document.createTextNode(action));
         section.querySelector(":scope > .lesson-disclosure-body").append(label);
         const badge = document.createElement("span");
         badge.className = "lesson-reading-badge";
-        badge.textContent = "✓ Gelesen";
+        badge.textContent = isTask ? "✓ Bearbeitet" : "✓ Gelesen";
         badge.hidden = true;
         summary.append(badge);
-        return { section, summary, key, input, badge };
+        return { section, summary, key, title, input, badge };
       });
+    const stepTitles = readingBlocks.map(({ key, title }) => [key, title]);
+    const completionButton = $("#page-complete-button");
+    const completionPanel = completionButton.closest(".lesson-check-panel");
+    const guidance = document.createElement("div");
+    guidance.id = "lesson-next-action";
+    guidance.className = "lesson-next-action";
+    guidance.tabIndex = -1;
+    guidance.setAttribute("aria-live", "polite");
+    guidance.innerHTML = "<strong></strong><p></p>";
+    completionPanel.querySelector("h2").after(guidance);
+    const guidanceTitle = guidance.querySelector("strong");
+    const guidanceText = guidance.querySelector("p");
+    const masteryNext = document.createElement("button");
+    masteryNext.className = "button button-secondary mastery-next";
+    masteryNext.type = "button";
+    masteryNext.textContent = "Zum nächsten Schritt";
+    form.after(masteryNext);
+    masteryNext.addEventListener("click", () => focusStep(guidance));
+
+    const files = document.createElement("section");
+    files.className = "lesson-files";
+    files.setAttribute("aria-labelledby", "lesson-files-heading");
+    files.innerHTML = `<h2 id="lesson-files-heading">Zum Stundenende sichern</h2>
+      <div>
+        <h3>Excel-Arbeitsmappe speichern</h3>
+        <p>Wähle in Excel „Speichern unter“. Lege <code>${code}.xlsx</code> im Ordner <strong>Ergebnisse</strong> ab.</p>
+      </div>
+      <div>
+        <button type="button" class="button button-secondary button-full" data-save-progress>Excel-Lab-Lernstand sichern</button>
+        <p>Die JSON-Datei enthält deinen Fortschritt, deine EP und Notizen. Lege sie dort ab, wo du sie in der nächsten Stunde wiederfindest.</p>
+      </div>`;
+    completionPanel.after(files);
     const readingLabel = document.createElement("label");
     readingLabel.className = checks[0]?.closest("label")?.className || "";
     const readingCheck = document.createElement("input");
@@ -97,6 +170,7 @@
 
     const summaryCard = document.createElement("section");
     summaryCard.className = "lesson-summary-card";
+    summaryCard.id = "lesson-summary";
     summaryCard.innerHTML = '<h3>Merkblatt zur Lerneinheit</h3>'
       + '<p>Lade die Zusammenfassung herunter und lies sie vor dem Abschluss.</p>'
       + '<button class="button button-secondary" type="button" data-summary-download>Merkblatt als PDF herunterladen</button>'
@@ -107,13 +181,51 @@
     const summaryDownload = summaryCard.querySelector("[data-summary-download]");
     const summaryRead = summaryCard.querySelector("[data-summary-read]");
     const summaryStatus = summaryCard.querySelector("[data-summary-status]");
-    summaryCard.querySelector("[data-summary-preview]").href = summaryUrl;
-    $("#page-complete-button").before(summaryCard);
+    const summaryPreview = summaryCard.querySelector("[data-summary-preview]");
+    summaryPreview.href = summaryUrl;
+    completionButton.before(summaryCard);
     let summaryBusy = false;
 
     function allRead(current) {
       return readingBlocks.every(({ key }) => current.reading[key] === true);
     }
+
+    function firstMissing(current) {
+      return readingBlocks.find(block => !current.reading[block.key]);
+    }
+
+    function focusStep(target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+
+    function resume() {
+      if (location.hash !== "#fortsetzen" || !unlocked() || !profile || dev()) return;
+      const current = progress();
+      if (current.completed) return;
+      const pending = firstMissing(current);
+      const section = pending?.section || (!current.masteryPassed ? masterySection : null);
+      if (section?.hasAttribute("data-flow-locked")) return;
+      if (section) section.open = true;
+      requestAnimationFrame(() => focusStep(section?.querySelector(":scope > summary") || guidance));
+    }
+
+    function setStepLock(section, locked) {
+      const summary = section.querySelector(":scope > summary");
+      section.toggleAttribute("data-flow-locked", locked);
+      if (locked) {
+        section.open = false;
+        summary?.setAttribute("aria-disabled", "true");
+      } else {
+        summary?.removeAttribute("aria-disabled");
+      }
+    }
+
+    article.addEventListener("click", (event) => {
+      if (!event.target.closest("summary")?.parentElement.matches("[data-flow-locked]")) return;
+      event.preventDefault();
+      toast("Bestätige zuerst den vorherigen Pflichtabschnitt.");
+    });
 
     // Antwortmöglichkeiten bei jedem Seitenaufruf neu mischen. In den Seiten
     // steht die richtige Antwort sonst meist an derselben Stelle (b, c, a).
@@ -152,6 +264,10 @@
       return dev() || !previous || Boolean(profile?.progress?.[previous.id]?.completed);
     }
 
+    function canContinue(current) {
+      return unlocked() && (current.completed || dev());
+    }
+
     function progress() {
       const saved = profile?.progress?.[ID];
       return {
@@ -163,8 +279,7 @@
         summaryDownloaded: saved?.summaryDownloaded === true,
         summaryRead: saved?.summaryDownloaded === true && saved?.summaryRead === true,
         reading: Object.fromEntries(readingBlocks.map(({ key }) => [key,
-          saved?.reading && typeof saved.reading === "object"
-            ? saved.reading[key] === true : Boolean(saved?.completed)])),
+          saved?.reading?.[key] === true || (saved?.reading?.[key] === undefined && Boolean(saved?.completed))])),
         checks: checks.map((_, i) => Boolean(saved?.checks?.[i]))
       };
     }
@@ -285,7 +400,8 @@
         event.preventDefault();
         const oldProfileId = profile?.id;
         refresh();
-        if (!unlocked() || !profile || oldProfileId !== profile.id || dev() || progress()[item.key]) { render(); return; }
+        const current = progress();
+        if (!unlocked() || !profile || oldProfileId !== profile.id || dev() || !allRead(current) || current[item.key]) { render(); return; }
         const value = parseNumber(input.value);
         if (Number.isNaN(value)) {
           feedback.dataset.result = "incorrect";
@@ -339,24 +455,41 @@
       const current = progress();
       const editable = open && Boolean(profile) && !dev();
       const read = allRead(current);
+      const reviewing = dev() || current.completed;
+      const summaryReady = reviewing || (read && current.masteryPassed);
+      const pending = firstMissing(current);
+      let previousStepsDone = true;
+      for (const section of article.children) {
+        const block = readingBlocks.find(item => item.section === section);
+        if (section.matches(".lesson-disclosure:not(.material-section)") && !/Quellen|Optional/i.test(sectionIndex(section))) {
+          setStepLock(section, !reviewing && !previousStepsDone);
+        }
+        if (section.matches(".lesson-video-tutorial")) section.hidden = !reviewing && !previousStepsDone;
+        if (block && !current.reading[block.key]) previousStepsDone = false;
+      }
       const count = current.checks.filter(Boolean).length + Number(current.teacherChecked) + Number(current.masteryPassed)
         + Number(readingBlocks.length > 0 && read) + Number(current.summaryRead);
       const percent = open ? current.completed ? 100 : Math.round(count / (checks.length + 4 + Number(readingBlocks.length > 0)) * 100) : 0;
-      summaryDownload.disabled = summaryBusy;
+      summaryDownload.disabled = summaryBusy || !summaryReady;
+      summaryPreview.hidden = !summaryReady;
+      summaryStatus.textContent = summaryReady
+        ? (summaryStatus.dataset.gated ? "" : summaryStatus.textContent)
+        : "Nach den Pflichtabschnitten und dem Verständnis-Check verfügbar.";
+      summaryStatus.toggleAttribute("data-gated", !summaryReady);
       summaryRead.checked = current.summaryRead;
       summaryRead.disabled = !editable || !current.summaryDownloaded || current.completed;
       readingCheck.checked = read;
       const readCount = readingBlocks.filter(({ key }) => current.reading[key]).length;
-      readingStatus.textContent = read ? "Gelesen · alle Informationsblöcke bestätigt" : `Gelesen · ${readCount} von ${readingBlocks.length} Informationsblöcken`;
+      readingStatus.textContent = read ? "Alle Pflichtabschnitte bestätigt" : `${readCount} von ${readingBlocks.length} Pflichtabschnitten bestätigt`;
       readingBlocks.forEach(({ input, key, badge }) => {
         input.checked = current.reading[key];
-        input.disabled = !editable;
+        input.disabled = !editable || input.closest("[data-flow-locked]") !== null;
         badge.hidden = !current.reading[key];
       });
       if (readingProfileId !== profile?.id) {
         readingProfileId = profile?.id;
-        const firstUnread = readingBlocks.find(({ key }) => !current.reading[key]);
-        readingBlocks.forEach((block) => { block.section.open = block === firstUnread; });
+        if (!dev()) readingBlocks.forEach((block) => { block.section.open = block === pending; });
+        if (!pending && !current.masteryPassed) masterySection.open = true;
       }
       // Ohne gespeicherten Lernstand gilt wie auf der Startseite die Vorgabe des Geräts.
       const light = state ? state.theme === "light" : window.matchMedia("(prefers-color-scheme: light)").matches;
@@ -386,7 +519,7 @@
       if (pop) {
         const rows = [
           ["Status", $("#lesson-page-status").textContent, current.completed],
-          ["Gelesen", `${readCount} von ${readingBlocks.length}`, read],
+          ["Pflichtabschnitte", `${readCount} von ${readingBlocks.length}`, read],
           ["Eigene Arbeitsschritte", `${current.checks.filter(Boolean).length} von ${checks.length}`, current.checks.every(Boolean)],
           ["Verständnis-Check", current.masteryPassed ? "bestanden" : "noch offen", current.masteryPassed],
           ["Merkblatt", current.summaryRead ? "gelesen" : "noch offen", current.summaryRead],
@@ -405,8 +538,8 @@
       for (const item of bonusItems) {
         if (!item.ui) continue;
         const solved = current[item.key];
-        item.ui.input.disabled = !editable || solved;
-        item.ui.button.disabled = !editable || solved;
+        item.ui.input.disabled = !editable || !read || solved;
+        item.ui.button.disabled = !editable || !read || solved;
         item.ui.button.hidden = solved;
         item.ui.section.classList.toggle("is-solved", solved);
         item.ui.badge.textContent = solved ? `✓ +${bonusXp} XP` : `+${bonusXp} XP`;
@@ -421,31 +554,61 @@
         }
       }
 
-      checks.forEach((element, i) => { element.checked = current.checks[i]; element.disabled = !editable; });
+      const canCheck = editable && read && current.masteryPassed;
+      checks.forEach((element, i) => { element.checked = current.checks[i]; element.disabled = !canCheck; });
       $("#page-teacher-check").checked = current.teacherChecked;
-      $("#page-teacher-check").disabled = !editable;
-      form.querySelectorAll("input, button").forEach((element) => { element.disabled = !editable || current.masteryPassed; });
+      $("#page-teacher-check").disabled = !canCheck;
+      form.querySelectorAll("input, button").forEach((element) => { element.disabled = !editable || !read || current.masteryPassed; });
       form.querySelectorAll(".mastery-question, button[type='submit']").forEach((element) => { element.hidden = current.masteryPassed; });
       masteryStatus.classList.toggle("is-passed", current.masteryPassed);
       masteryStatus.textContent = current.masteryPassed
-        ? "Verständnis-Check bestanden. Prüfe die Aufgabenblätter in deiner Arbeitsmappe und besprich sie mit der Lehrkraft."
+        ? "Verständnis-Check bestanden."
         : `Noch nicht bestanden. Für den Abschluss müssen alle ${questionWord} Antworten stimmen.`;
+      masteryNext.hidden = !canCheck || current.completed;
 
-      const button = $("#page-complete-button");
+      const action = window.ExcelLabSave.nextLessonAction(current, stepTitles, checks.length);
+      const nextInstruction = {
+        step: "Öffne diesen Abschnitt und bestätige ihn, wenn du fertig bist.",
+        mastery: "Beantworte die Fragen und prüfe deine Antworten.",
+        checks: "Prüfe deine Arbeitsmappe und hake die erledigten Schritte unten ab.",
+        teacher: config.teacherPrompt || "Zeige deiner Lehrkraft deine Excel-Datei und erkläre, wie du die Aufgabe gelöst hast. Setze den Haken nach ihrer Bestätigung.",
+        download: "Lade das PDF unten herunter und öffne es.",
+        summary: "Lies das Merkblatt und bestätige es unten.",
+        complete: `Klicke auf „${code} abschließen“. Damit erhältst du ${points} XP.`
+      };
+      guidance.hidden = !editable || current.completed;
+      if (guidanceTitle.textContent !== action.label) {
+        guidanceTitle.textContent = action.label;
+        guidanceText.textContent = nextInstruction[action.kind];
+      }
+
+      const button = completionButton;
       button.disabled = !open || dev();
       button.textContent = !profile && !previous ? "Zuerst Lernprofil anlegen" : current.completed ? `✓ ${code} wieder öffnen` : `${code} abschließen`;
       button.classList.toggle("button-primary", !current.completed);
       button.classList.toggle("button-secondary", current.completed);
-      $("#page-completion-note").textContent = !profile && !previous
+      const completionNote = $("#page-completion-note");
+      completionNote.hidden = Boolean(profile) && !current.completed;
+      completionNote.textContent = !profile && !previous
         ? "Lege auf der Startseite zuerst dein Lernprofil mit Account und Klassenbezeichnung an."
         : current.completed
           ? following
             ? `${points} XP wurden gutgeschrieben. Beim Wiederöffnen ist ${following.code} gesperrt, bis du ${code} wieder abgeschlossen hast. Dort Erreichtes bleibt erhalten.`
             : `${points} XP wurden gutgeschrieben. Du hast die letzte Einheit bearbeitet. Sichere deinen Lernstand über das Profilmenü.`
-          : `Informationsblöcke lesen, Verständnis-Check bestehen, alle ${checkWord} eigenen Checks und die Lehrkraftbestätigung abhaken sowie das Merkblatt herunterladen und lesen. Erst der Abschluss schreibt ${points} XP gut.`;
+          : "";
 
       const nextLink = $("#next-lesson-link");
-      const ready = open && (current.completed || dev());
+      const ready = canContinue(current);
+      if (pathNext) {
+        const available = ready && Boolean(following);
+        pathNext.setAttribute("aria-disabled", String(!available));
+        if (available) {
+          pathNext.removeAttribute("aria-describedby");
+          delete pathNext.parentElement.dataset.hintOpen;
+        } else {
+          pathNext.setAttribute("aria-describedby", "lesson-next-hint");
+        }
+      }
       nextLink.classList.toggle("is-disabled", !ready);
       nextLink.setAttribute("aria-disabled", String(!ready));
       nextLink.tabIndex = ready ? 0 : -1;
@@ -455,7 +618,8 @@
       event.preventDefault();
       const oldProfileId = profile?.id;
       refresh();
-      if (!unlocked() || !profile || oldProfileId !== profile.id || progress().masteryPassed || dev()) { render(); return; }
+      const next = progress();
+      if (!unlocked() || !profile || oldProfileId !== profile.id || next.masteryPassed || !allRead(next) || dev()) { render(); return; }
       let allCorrect = true;
       for (const [name, answer] of Object.entries(answers)) {
         const question = form.querySelector(`[data-mastery-question="${name}"]`);
@@ -470,11 +634,10 @@
         form.querySelector('.mastery-question[data-result="incorrect"]')?.scrollIntoView({ block: "nearest" });
         return;
       }
-      const next = progress();
       next.masteryPassed = true;
       const saved = save(next);
       render();
-      if (saved) toast("Verständnis-Check bestanden. Zeige nun deine Arbeitsmappe der Lehrkraft.");
+      if (saved) masteryNext.focus({ preventScroll: true });
     });
 
     document.addEventListener("change", (event) => {
@@ -484,6 +647,8 @@
       if (!unlocked() || !profile || oldProfileId !== profile.id) { render(); return; }
       const next = progress();
       const readingBlock = readingBlocks.find(({ input }) => input === event.target);
+      if (readingBlock ? event.target.checked && firstMissing(next) !== readingBlock
+        : !allRead(next) || !next.masteryPassed) { render(); return; }
       if (readingBlock) next.reading[readingBlock.key] = event.target.checked;
       else if (event.target.id === "page-teacher-check") next.teacherChecked = event.target.checked;
       else next.checks[Number(event.target.dataset.pageCheck)] = event.target.checked;
@@ -493,22 +658,15 @@
       render();
       if (saved && readingBlock && event.target.checked) {
         readingBlock.section.open = false;
-        const followingBlock = readingBlocks.slice(readingBlocks.indexOf(readingBlock) + 1)
-          .find(({ key }) => !next.reading[key]) || readingBlocks.find(({ key }) => !next.reading[key]);
+        const followingBlock = firstMissing(next);
         if (followingBlock) {
           followingBlock.section.open = true;
           followingBlock.summary.focus({ preventScroll: true });
           followingBlock.summary.scrollIntoView({ block: "nearest", behavior: "instant" });
-        } else {
-          const task = document.querySelector(".lesson-article > .task-section");
-          if (task) {
-            task.open = true;
-            const summary = task.querySelector(":scope > summary");
-            summary?.focus({ preventScroll: true });
-            summary?.scrollIntoView({ block: "nearest", behavior: "instant" });
-          }
-          toast("Alle Informationsblöcke gelesen. Weiter mit deiner Aufgabe.");
-        }
+        } else if (!next.masteryPassed) {
+          masterySection.open = true;
+          focusStep(masterySection.querySelector(":scope > summary"));
+        } else focusStep(guidance);
       }
       if (saved && revoked) {
         toast(following
@@ -519,6 +677,11 @@
 
     summaryDownload.addEventListener("click", async () => {
       refresh();
+      const current = progress();
+      if (!unlocked() || (!dev() && !current.completed && (!allRead(current) || !current.masteryPassed))) {
+        render();
+        return;
+      }
       const startedWith = profile?.id;
       summaryBusy = true;
       summaryStatus.textContent = "PDF wird geladen …";
@@ -558,7 +721,7 @@
       const startedWith = profile?.id;
       refresh();
       const next = progress();
-      if (profile && profile.id === startedWith && unlocked() && !dev() && next.summaryDownloaded && !next.completed) {
+      if (profile && profile.id === startedWith && unlocked() && !dev() && allRead(next) && next.masteryPassed && next.summaryDownloaded && !next.completed) {
         next.summaryRead = summaryRead.checked;
         save(next);
         summaryStatus.textContent = next.summaryRead ? "Lesebestätigung gespeichert." : "";
@@ -566,7 +729,7 @@
       render();
     });
 
-    $("#page-complete-button").addEventListener("click", () => {
+    completionButton.addEventListener("click", () => {
       if (dev()) return;
       const oldProfileId = profile?.id;
       refresh();
@@ -578,7 +741,7 @@
         block.section.open = true;
         block.summary.focus({ preventScroll: true });
         block.summary.scrollIntoView({ block: "start", behavior: "instant" });
-        toast("Lies die Informationsblöcke und bestätige jeweils: Gelesen und verstanden.");
+        toast("Bestätige zuerst alle Pflichtabschnitte der Reihe nach.");
         return;
       }
       if (!next.completed && !next.masteryPassed) {
@@ -611,9 +774,20 @@
       }
     });
 
+    pathNext?.addEventListener("click", () => {
+      refresh();
+      if (following && canContinue(progress())) {
+        window.location.href = following.page;
+        return;
+      }
+      render();
+      delete pathNext.parentElement.dataset.hintDismissed;
+      pathNext.parentElement.dataset.hintOpen = "";
+    });
+
     $("#next-lesson-link").addEventListener("click", (event) => {
       refresh();
-      if (!dev() && (!unlocked() || !progress().completed)) {
+      if (!canContinue(progress())) {
         event.preventDefault();
         render();
         toast(`Schließe zuerst ${code} ab.`);
@@ -641,6 +815,7 @@
     buildBonus();
     refresh();
     render();
+    resume();
   }
 
   window.ExcelLabLesson = Object.freeze({ start });
