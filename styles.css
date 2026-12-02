@@ -4072,6 +4072,10 @@ html {
 .manager-dialog .profile-edit-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.4rem; margin: 1.1rem 0 0; }
 .manager-dialog .profile-edit-form[hidden] { display: none; }
 .manager-dialog .profile-edit-form label { margin: 0; }
+.manager-dialog .profile-details-edit { grid-column: 1 / -1; justify-self: start; margin-bottom: .65rem; }
+.profile-details-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .7rem; }
+.profile-details-actions[hidden], .profile-details-feedback:empty { display: none; }
+.profile-details-feedback { grid-column: 1 / -1; margin: .55rem 0 0; color: var(--text-soft); }
 .manager-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: stretch; margin-top: 1.2rem; }
 .manager-panel-slot { display: grid; min-width: 0; }
 .manager-panels .xp-panel { height: 100%; margin: 0; }

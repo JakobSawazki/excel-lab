@@ -300,7 +300,7 @@
       formulas: [{ code: "=D6*E6+$B$3", note: "D6 und E6 wandern mit, die Aufwandspauschale in B3 bleibt fest." }],
       steps: [
         "Füge die gemeinsame Aufwandspauschale von 20,00 € im Tabellenkopf ein.",
-        "Erstelle in der ersten Datenzeile eine Formel mit absolutem Bezug auf B3.",
+        "Erstelle in der ersten Datenzeile eine Formel, die B3 absolut adressiert.",
         "Kopiere die Formel nach unten und prüfe, ob überall $B$3 erhalten bleibt."
       ],
       checks: ["Festwert nur einmal gespeichert", "$B$3 bleibt in jeder Formel gleich", "Verdienste enthalten die Pauschale"],
@@ -1014,7 +1014,7 @@
     { name: "WENNFEHLER", category: "Fehler", syntax: "=WENNFEHLER(XVERWEIS(A2;H:H;J:J);\"nicht gefunden\")", description: "Fängt einen erwarteten Fehler ab und zeigt eine verständliche Alternative.", example: "Fehlender Stammdatensatz" },
     { name: "RUNDEN", category: "Mathematik", syntax: "=RUNDEN(H4;0)", description: "Rundet einen Wert auf die angegebene Zahl an Nachkommastellen.", example: "Endnote auf ganze Zahl" },
     { name: "Relativer Bezug", category: "Bezüge", syntax: "=D6*E6", description: "Zeile und Spalte passen sich beim Kopieren an.", example: "Berechnung pro Datenzeile" },
-    { name: "Absoluter Bezug", category: "Bezüge", syntax: "=D6*E6+$B$3", description: "Mit $ fixierte Spalte und Zeile bleiben unverändert.", example: "Gemeinsame Aufwandspauschale" },
+    { name: "Absolute Adressierung", alias: "Absoluter Bezug", category: "Bezüge", syntax: "=D6*E6+$B$3", description: "Mit $ fixierte Spalte und Zeile bleiben unverändert.", example: "Gemeinsame Aufwandspauschale" },
     { name: "Gemischter Bezug", category: "Bezüge", syntax: "=D$4*$C7+$B7", description: "Fixiert gezielt nur Zeile oder Spalte für zweidimensionales Kopieren.", example: "Preismatrix für Ziele und Anbieter" },
     { name: "#NV", category: "Fehlermeldungen", syntax: "=SVERWEIS(\"A250\";$A$2:$C$5;3;FALSCH)", description: "Nicht verfügbar: Ein Verweis findet das Suchkriterium nicht. Prüfe Schreibweise, Text statt Zahl und den Suchbereich. Erwartete Fälle fängst du mit WENN(ISTNV(…);…;…) ab.", example: "Artikelnummer fehlt in der Preisliste" },
     { name: "#DIV/0!", category: "Fehlermeldungen", syntax: "=E2/F2", description: "Division durch null oder durch eine leere Zelle. Prüfe den Nenner. Mit =WENN(F2=0;\"\";E2/F2) bleibt die Zelle leer, bis ein Wert vorliegt.", example: "Anteil berechnen, obwohl die Gesamtsumme noch 0 ist" },
@@ -1037,7 +1037,7 @@
     { term: "Funktionsassistent", text: "Das Dialogfenster hinter der Schaltfläche „Funktion einfügen“ (fx). Es zeigt Funktionen nach Kategorien und erklärt ihre Argumente.", lesson: "L3.2" },
     { term: "Argument", text: "Eine Angabe, die eine Funktion zum Rechnen braucht. Argumente stehen in der Klammer und werden mit Semikolon getrennt.", lesson: "L3.5" },
     { term: "Relativer Bezug", text: "Eine Zelladresse ohne Dollarzeichen. Beim Kopieren der Formel wandert sie mit.", lesson: "L2.1" },
-    { term: "Absoluter Bezug", text: "Eine Zelladresse mit Dollarzeichen vor Spalte und Zeile, zum Beispiel $B$3. Sie bleibt beim Kopieren fest.", lesson: "L2.2" },
+    { term: "Absolute Adressierung", alias: "Absoluter Bezug", text: "Eine Zelladresse mit Dollarzeichen vor Spalte und Zeile, zum Beispiel $B$3. Sie bleibt beim Kopieren fest.", lesson: "L2.2" },
     { term: "Fehlerwert", text: "Eine Meldung wie #WERT! oder #NV anstelle eines Ergebnisses. Sie zeigt, dass eine Formel so nicht rechnen kann.", lesson: "L2.2" },
     { term: "Gemischter Bezug", text: "Nur Spalte oder nur Zeile ist mit einem Dollarzeichen fixiert, zum Beispiel $A5 oder B$4.", lesson: "L2.3" },
     { term: "Name", text: "Eine selbst vergebene Bezeichnung für eine Zelle oder einen Bereich, zum Beispiel Festgehalt.", lesson: "L2.3" },

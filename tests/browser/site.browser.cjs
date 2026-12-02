@@ -403,6 +403,15 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         await page.fill("#formula-search", "absolut");
         assert.ok((await page.locator("#formula-grid .formula-card").count()) >= 1);
         assert.equal(await page.locator("#glossary-list .glossary-entry").count(), 1);
+        await page.fill("#formula-search", "absoluter bezug");
+        const absolute = page.getByRole("link", { name: "Absolute Adressierung", exact: true });
+        assert.match(await absolute.getAttribute("title"), /Absoluter Bezug/);
+        assert.equal(await page.locator("#glossary-list dt").textContent(), "Absolute Adressierung");
+        await absolute.click();
+        await page.getByRole("heading", { name: "Absolute Adressierung", exact: true }).waitFor();
+        assert.ok(page.url().endsWith("#formeln/absoluter-bezug"));
+        await page.goBack();
+        await page.locator("#formula-search").waitFor();
         await page.fill("#formula-search", "gibtesnicht");
         assert.equal(await page.locator("#formula-empty").isVisible(), true);
         assert.equal(await page.locator("#glossary").isHidden(), true);
@@ -963,7 +972,9 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
       // Codex, 14.10.2026: Profilfenster auf allen Lernseiten; feste Prüfung ergänzt von Claude, 16.10.2026.
       const done = { completed: true, teacherChecked: true, masteryPassed: true, checks: [true, true, true] };
       const seeded = JSON.stringify({ version: 1, theme: "dark", currentProfileId: "pa", profiles: [
-        { id: "pa", name: "pro.les", className: "WGW EK1", progress: { "l1-1": done } },
+        { id: "pa", name: "pro.les", className: "WGW EK1", progress: { "l1-1": done },
+          nagoldEntries: [{ date: "2026-10-15", time: "08:10", purpose: "Mitarbeit", points: 3 }],
+          notebooks: { "l1-1": { text: "Meine Notiz", strokes: [] } } },
         { id: "pb", name: "oth.pro", className: "WGW EK2", progress: {} }] });
       const { context, page, errors } = await open(browser, "l1-2.html", { state: seeded });
       const profiles = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).profiles, KEY);
@@ -978,36 +989,56 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         const layout = await page.evaluate(() => { const r = (selector) => document.querySelector(selector).getBoundingClientRect(); return { card: r("#profile-list"), form: r("#profile-edit-form"), xp: r("#xp-panel"), nagold: r("#nagold-total"), certificate: r("#certificate-link") }; });
         assert.ok(layout.card.bottom <= layout.form.top && layout.form.bottom <= layout.xp.top && layout.xp.bottom <= layout.certificate.top);
         assert.ok(Math.abs(layout.xp.top - layout.nagold.top) <= 1 && Math.abs(layout.xp.height - layout.nagold.height) <= 1);
+        const edit = dialog.getByRole("button", { name: "Profilangaben bearbeiten" });
+        const submit = dialog.getByRole("button", { name: "Änderungen speichern" });
+        assert.equal(await dialog.locator("#profile-edit-class").getAttribute("readonly"), "");
+        await edit.click();
 
         // Falsches Format: nichts gespeichert.
         await page.locator("#profile-edit-name").fill("Falsch");
-        await page.locator("#profile-edit-name").dispatchEvent("change");
+        await submit.click();
         assert.equal((await profiles())[0].name, "pro.les", "ungültiges Kürzel wird nicht gespeichert");
         assert.equal(await page.locator("#profile-edit-name").evaluate((input) => input.validity.valid), false);
 
         // Gültige Änderung: Kleinschreibung, Klasse in Großbuchstaben, Kopfzeile folgt, Fortschritt bleibt.
         await page.locator("#profile-edit-name").fill("NEU.LES");
-        await page.locator("#profile-edit-name").dispatchEvent("change");
         await page.locator("#profile-edit-class").fill("wgw   ek3");
-        await page.locator("#profile-edit-class").dispatchEvent("change");
+        await submit.click();
         const saved = (await profiles())[0];
         assert.equal(saved.name, "neu.les");
         assert.equal(saved.className, "WGW EK3");
+        assert.equal(saved.id, "pa");
         assert.equal(saved.progress["l1-1"].completed, true, "Fortschritt unverändert");
+        assert.equal(saved.nagoldEntries[0].points, 3);
+        assert.equal(saved.notebooks["l1-1"].text, "Meine Notiz");
         assert.equal((await profiles())[1].name, "oth.pro", "anderes Profil unverändert");
         await page.waitForFunction(() => /neu\.les · WGW EK3/.test(document.querySelector("#lesson-profile-name").textContent));
         assert.match(await page.locator("#lesson-profile-status").innerText(), /aktualisiert/);
 
         // Wechselt das Profil in einem anderen Tab, wird der offene Entwurf nicht auf das falsche Profil geschrieben.
-        await page.evaluate((key) => { const s = JSON.parse(localStorage.getItem(key)); s.currentProfileId = "pb"; localStorage.setItem(key, JSON.stringify(s)); }, KEY);
+        await edit.click();
         await page.locator("#profile-edit-class").fill("WGW EK9");
-        await page.locator("#profile-edit-class").dispatchEvent("change");
+        await page.evaluate((key) => { const s = JSON.parse(localStorage.getItem(key)); s.currentProfileId = "pb"; localStorage.setItem(key, JSON.stringify(s)); }, KEY);
+        await submit.click();
         const after = await profiles();
         assert.equal(after[0].className, "WGW EK3", "erstes Profil bleibt");
         assert.equal(after[1].className, "WGW EK2", "zweites Profil bleibt");
         await page.waitForFunction(() => /anderes Profil ist jetzt aktiv/.test(document.querySelector("#lesson-profile-status").textContent));
         assert.equal(await page.locator("#profile-edit-name").inputValue(), "oth.pro", "Felder zeigen das jetzt aktive Profil");
         assert.equal(await page.locator("#profile-edit-class").inputValue(), "WGW EK2");
+        await page.goto(base + "index.html");
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator("#profile-button").click();
+        await edit.click();
+        await dialog.locator("#profile-edit-class").fill("WGW EK7");
+        await dialog.getByRole("button", { name: "Abbrechen" }).click();
+        assert.equal(await dialog.locator("#profile-edit-class").inputValue(), "WGW EK2");
+        await edit.click();
+        await dialog.locator("#profile-edit-class").fill("WGW EK8");
+        assert.equal((await profiles())[1].className, "WGW EK2");
+        await submit.click();
+        assert.equal((await profiles())[1].className, "WGW EK8");
+        await dialog.getByText("Profilangaben gespeichert.", { exact: true }).waitFor();
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
     });

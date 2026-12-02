@@ -4,6 +4,10 @@ Ein Absatz je Veröffentlichung, neueste zuerst. Einzelheiten zu jeder Änderung
 [`documentation/documentation.md`](documentation/documentation.md) (Taskstatus) und in
 [`documentation/claude2codex.md`](documentation/claude2codex.md).
 
+## 0.38.1 – 2026-12-02
+
+Kürzel und Klasse lassen sich im Profilfenster korrigieren, speichern oder als Entwurf verwerfen. Formelsammlung, Glossar und L2.2 verwenden „Absolute Adressierung“. „Absoluter Bezug“ bleibt als Tooltip und Suchbegriff verfügbar.
+
 ## 0.38.0 – 2026-11-28
 
 16 Lerneinheiten erhalten gezielte Aufgabenhilfen mit Beispielen, Formellinks oder kurzen Kontrollen. L1.2 zeigt eine berechnete Materialposition, L1.3 bietet die Getränkeliste zum Nachbauen und einen Rechentest zum Zahlenformat. L1.6, L2.3 und L3.8 bieten Haltepunkte zum Speichern. L3.8 führt von der Fallauswahl über die Bearbeitung zur Kontrolle. L2.5 und L3.8 beschreiben die Abgabe einheitlich als eine Arbeitsmappe mit mehreren Tabellenblättern.

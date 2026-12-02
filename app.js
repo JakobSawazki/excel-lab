@@ -33,7 +33,7 @@
   const STORAGE_KEY = "excelLab.state.v1";
   const RESCUE_KEY = "excelLab.state.rescue.v1";
   const VERSION = 1;
-  const APP_VERSION = "0.38.0";
+  const APP_VERSION = "0.38.1";
   const notePrompts = ["Das kann ich jetzt", "Diese Formel oder Methode merke ich mir", "Darauf achte ich"];
   const noteExamples = {
     1: ["Ich baue eine Tabelle mit einer Zeile pro Artikel und beschrifteten Spalten auf.",
@@ -526,7 +526,7 @@
     const query = ($("#formula-search")?.value || "").trim().toLocaleLowerCase("de");
     const visible = formulas.filter((formula) => {
       const categoryMatches = activeFormulaCategory === "all" || formula.category === activeFormulaCategory;
-      const haystack = [formula.name, formula.category, formula.syntax, formula.description, formula.example].join(" ").toLocaleLowerCase("de");
+      const haystack = [formula.name, formula.alias, formula.category, formula.syntax, formula.description, formula.example].join(" ").toLocaleLowerCase("de");
       return categoryMatches && (!query || haystack.includes(query));
     });
     $("#formula-grid").innerHTML = visible.map((formula) => {
@@ -535,7 +535,7 @@
       return `
       <article class="formula-card">
         <div class="formula-card-header">
-          <div><span class="category">${escapeHtml(formula.category)}</span><h2>${detail ? `<a class="formula-card-link" href="#formeln/${detail.id}">${title}</a>` : title}</h2></div>
+          <div><span class="category">${escapeHtml(formula.category)}</span><h2>${detail ? `<a class="formula-card-link" href="#formeln/${detail.id}"${termHint(formula.alias)}>${title}</a>` : title}</h2></div>
           ${formulaCopyButton(formula.syntax, `Formel ${formula.name} kopieren`)}
         </div>
         <p>${escapeHtml(formula.description)}</p>
@@ -545,14 +545,20 @@
     }).join("");
     // Glossar: unter „Alle“ nach den Formeln, unter „Glossar“ allein; die Suche gilt für beides.
     const showGlossary = activeFormulaCategory === "all" || activeFormulaCategory === GLOSSARY_FILTER;
-    const terms = showGlossary ? glossary.filter((entry) => !query || [entry.term, entry.text, entry.lesson].join(" ").toLocaleLowerCase("de").includes(query)) : [];
+    const terms = showGlossary ? glossary.filter((entry) => !query || [entry.term, entry.alias, entry.text, entry.lesson].join(" ").toLocaleLowerCase("de").includes(query)) : [];
     $("#glossary-list").innerHTML = terms.map((entry) => `
       <div class="glossary-entry">
-        <dt>${escapeHtml(entry.term)}</dt>
+        <dt${termHint(entry.alias)}>${escapeHtml(entry.term)}</dt>
         <dd>${escapeHtml(entry.text)} <span class="glossary-lesson">${escapeHtml(entry.lesson)}</span></dd>
       </div>`).join("");
     $("#glossary").hidden = terms.length === 0;
     $("#formula-empty").hidden = visible.length > 0 || terms.length > 0;
+  }
+
+  function termHint(alias) {
+    if (!alias) return "";
+    const hint = escapeHtml(`Auch genannt: ${alias}`);
+    return ` title="${hint}" aria-description="${hint}"`;
   }
 
   function formulaCopyButton(formula, label) {
@@ -562,7 +568,7 @@
     </button>`;
   }
 
-  function renderFormulaDetail({ name, category, description, detail }) {
+  function renderFormulaDetail({ name, alias, category, description, detail }) {
     const { cells, target, formula, result, task, explanation, practice, fix } = detail;
     const addresses = [...Object.keys(cells), target];
     const columns = addresses.map(address => address.charCodeAt(0));
@@ -576,7 +582,7 @@
         <header class="page-intro">
           <a class="formula-back" href="#formeln">‹ Zur Formelsammlung</a>
           <p class="eyebrow">${escapeHtml(category)}</p>
-          <h1 id="formula-detail-heading" tabindex="-1">${escapeHtml(name)}</h1>
+          <h1 id="formula-detail-heading" tabindex="-1"${termHint(alias)}>${escapeHtml(name)}</h1>
           <p>${escapeHtml(description)}</p>
         </header>
         <section class="formula-detail-panel" aria-labelledby="formula-sheet-heading">
@@ -684,18 +690,21 @@
   }
 
   function editCurrentProfile() {
+    syncStoredState();
     const profile = currentProfile();
-    if (!profile) return;
+    if (!profile || !$("#manager-dialog").open) return;
     const nameInput = $("#profile-edit-name");
     const classInput = $("#profile-edit-class");
-    if (!validateProfileFields(nameInput, classInput)) return;
-    if (profile.name === nameInput.value && profile.className === classInput.value) return;
-    profile.name = nameInput.value;
-    profile.className = classInput.value;
-    profile.updatedAt = new Date().toISOString();
-    saveState();
-    renderAll();
-    showToast("Profilangaben aktualisiert.");
+    if (nameInput.readOnly || !validateProfileFields(nameInput, classInput)) return;
+    if (profile.name !== nameInput.value || profile.className !== classInput.value) {
+      const updated = { ...profile, name: nameInput.value, className: classInput.value, updatedAt: new Date().toISOString() };
+      if (!saveState({ ...state, profiles: state.profiles.map(item => item.id === profile.id ? updated : item) })) {
+        $(".profile-details-feedback").textContent = "Die Profilangaben konnten nicht gespeichert werden.";
+        return;
+      }
+      renderAll();
+    }
+    nameInput.form.dispatchEvent(new Event("profile-details-saved"));
   }
 
   function createProfile(name, className) {
@@ -1003,7 +1012,6 @@
     bindNagoldEvents();
     $("#import-button").addEventListener("click", loadProgressFile);
     $("#import-file").addEventListener("change", (event) => importProgress(event.target.files?.[0]));
-    $("#profile-edit-form").addEventListener("change", editCurrentProfile);
     $("#profile-edit-form").addEventListener("submit", (event) => {
       event.preventDefault();
       editCurrentProfile();

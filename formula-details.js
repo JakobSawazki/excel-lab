@@ -146,7 +146,7 @@
       explanation: "D6 und E6 sind relative Bezüge. Beim Kopieren von F6 nach F7 wandern beide Bezüge eine Zeile nach unten. Die Spalten bleiben beim Kopieren nach unten gleich.",
       practice: "Ziehe das Ausfüllkästchen unten rechts an F6 eine Zeile nach unten. Prüfe in F7 die Formel =D7*E7 und das Ergebnis 12 €."
     },
-    "Absoluter Bezug": {
+    "Absolute Adressierung": {
       id: "absoluter-bezug",
       task: "Rechne zu jeder Bestellung dieselbe Versandpauschale aus B3 hinzu.",
       cells: { A3: "Versand", B3: "5 €", A5: "Warenwert", B5: "Gesamt mit Versand", A6: "20 €", A7: "30 €" },

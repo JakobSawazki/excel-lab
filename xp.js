@@ -70,11 +70,47 @@
     });
     const editForm = lessonManager.querySelector("#profile-edit-form");
     editForm.addEventListener("input", event => event.target.setCustomValidity?.(""));
-    editForm.addEventListener("change", editLessonProfile);
     editForm.addEventListener("submit", event => { event.preventDefault(); editLessonProfile(); });
     lessonManager.querySelector("#nagold-total").addEventListener("click", openLessonNagold);
   }
   const managerList = document.querySelector("#manager-dialog #profile-list");
+  const profileForm = document.querySelector("#profile-edit-form");
+  if (profileForm) {
+    profileForm.insertAdjacentHTML("afterbegin", '<button class="button button-secondary profile-details-edit" type="button" aria-controls="profile-details-actions" aria-expanded="false">Profilangaben bearbeiten</button>');
+    profileForm.insertAdjacentHTML("beforeend", '<div class="profile-details-actions" id="profile-details-actions" hidden><button class="button button-primary" type="submit">Änderungen speichern</button><button class="button button-secondary" type="button" data-profile-cancel>Abbrechen</button></div>');
+    const edit = profileForm.querySelector(".profile-details-edit");
+    const feedback = profileForm.querySelector("[role='status']");
+    const actions = profileForm.querySelector(".profile-details-actions");
+    const [name, className] = profileForm.querySelectorAll("input");
+    profileForm.noValidate = true;
+    function setEditing(active) {
+      name.readOnly = className.readOnly = !active;
+      actions.hidden = !active;
+      edit.setAttribute("aria-expanded", String(active));
+      edit.disabled = active;
+      if (feedback) feedback.textContent = "";
+      if (active) {
+        name.defaultValue = name.value;
+        className.defaultValue = className.value;
+      }
+      if (!active) {
+        const profile = currentProfile();
+        name.value = profile?.name || "";
+        className.value = profile?.className || "";
+        name.setCustomValidity("");
+        className.setCustomValidity("");
+      }
+    }
+    setEditing(false);
+    edit.addEventListener("click", () => { setEditing(true); name.focus(); });
+    profileForm.querySelector("[data-profile-cancel]").addEventListener("click", () => { setEditing(false); edit.focus(); });
+    profileForm.addEventListener("profile-details-saved", () => {
+      setEditing(false);
+      if (feedback) feedback.textContent = "Profilangaben gespeichert.";
+      edit.focus();
+    });
+    profileForm.closest("dialog").addEventListener("close", () => setEditing(false));
+  }
   let panel;
   if (managerList) {
     // Startseite: Abschnitt im Profilfenster.
@@ -172,14 +208,23 @@
   }
   function renderLessonProfile(fields) {
     const profile = currentProfile();
+    const nameField = lessonManager.querySelector("#profile-edit-name");
+    const classField = lessonManager.querySelector("#profile-edit-class");
     if (fields || editingProfileId !== profile?.id) {
       // Wurde das Profil in einem anderen Fenster gewechselt, zeigen die Felder
       // das neue Profil; der Hinweis erklärt, warum sich die Werte geändert haben.
       const switched = !fields && editingProfileId !== null && editingProfileId !== (profile?.id || null);
       editingProfileId = profile?.id || null;
-      lessonManager.querySelector("#profile-edit-name").value = profile?.name || "";
-      lessonManager.querySelector("#profile-edit-class").value = profile?.className || "";
       status(switched ? "Ein anderes Profil ist jetzt aktiv. Die Felder zeigen seine Angaben." : "");
+      nameField.setCustomValidity("");
+      classField.setCustomValidity("");
+      nameField.value = profile?.name || "";
+      classField.value = profile?.className || "";
+      nameField.defaultValue = nameField.value;
+      classField.defaultValue = classField.value;
+    } else if (nameField.readOnly) {
+      nameField.value = profile?.name || "";
+      classField.value = profile?.className || "";
     }
     const list = lessonManager.querySelector("#profile-list");
     list.replaceChildren();
@@ -218,14 +263,23 @@
   }
   function editLessonProfile() {
     const name = lessonManager.querySelector("#profile-edit-name"), className = lessonManager.querySelector("#profile-edit-class");
+    if (name.readOnly) return;
     name.value = name.value.trim().toLocaleLowerCase("de");
     className.value = className.value.trim().replace(/\s+/g, " ").toLocaleUpperCase("de");
     name.setCustomValidity(/^[a-zäöüß]{3}\.[a-zäöüß]{3}$/.test(name.value) ? "" : "Bitte das Format abc.xyz verwenden.");
+    className.setCustomValidity(className.value.length >= 3 && className.value.length <= className.maxLength ? "" : "Bitte die vollständige Klassenbezeichnung eintragen.");
     if (!name.reportValidity() || !className.reportValidity()) return;
     const current = currentProfile();
-    if (current?.name === name.value && current?.className === className.value) return;
-    if (writeProfile(editingProfileId, profile => { profile.name = name.value; profile.className = className.value; })) {
+    if (current?.id === editingProfileId && current.name === name.value && current.className === className.value) {
+      name.form.dispatchEvent(new Event("profile-details-saved"));
+      return;
+    }
+    if (writeProfile(editingProfileId, profile => {
+      if (name.value !== name.defaultValue) profile.name = name.value;
+      if (className.value !== className.defaultValue) profile.className = className.value;
+    })) {
       renderLessonProfile(true); status("Profilangaben aktualisiert.");
+      name.form.dispatchEvent(new Event("profile-details-saved"));
     }
   }
   // Dieselbe EP-Tabelle wie auf der Startseite (nagold-table.js).

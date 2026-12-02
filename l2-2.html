@@ -8,28 +8,28 @@
     <link rel="canonical" href="https://jakobsawazki.github.io/excel-lab/l2-2.html">
     <link rel="icon" href="assets/brand/excel-lab-mark.svg" type="image/svg+xml">
     <title>L2.2 · Absolute Adressierung · Excel-Lab</title>
-    <script src="theme-boot.js?v=0.38.0"></script>
-    <link rel="stylesheet" href="styles.css?v=0.38.0">
-    <link rel="stylesheet" href="lesson-workspace.css?v=0.38.0">
-    <script src="deployment.js?v=0.38.0" defer></script>
-    <script src="developer-mode.js?v=0.38.0" defer></script>
-    <script src="content.js?v=0.38.0" defer></script>
-    <script src="nagold.js?v=0.38.0" defer></script>
-    <script src="nagold-table.js?v=0.38.0" defer></script>
-    <script src="save-core.js?v=0.38.0" defer></script>
-    <script src="notebook.js?v=0.38.0" defer></script>
-    <script src="profile-progress.js?v=0.38.0" defer></script>
-    <script src="bonus-tasks.js?v=0.38.0" defer></script>
-    <script src="nav-menu.js?v=0.38.0" defer></script>
-    <script src="lesson-navigation.js?v=0.38.0" defer></script>
-    <script src="xp.js?v=0.38.0" defer></script>
-    <script src="options.js?v=0.38.0" defer></script>
-    <script src="lesson-workspace.js?v=0.38.0" defer></script>
-    <script src="lesson-save.js?v=0.38.0" defer></script>
-    <script src="lesson-core.js?v=0.38.0" defer></script>
-    <script src="l2-2.js?v=0.38.0" defer></script>
-    <script src="highlighter.js?v=0.38.0" defer></script>
-    <script src="about.js?v=0.38.0" defer></script>
+    <script src="theme-boot.js?v=0.38.1"></script>
+    <link rel="stylesheet" href="styles.css?v=0.38.1">
+    <link rel="stylesheet" href="lesson-workspace.css?v=0.38.1">
+    <script src="deployment.js?v=0.38.1" defer></script>
+    <script src="developer-mode.js?v=0.38.1" defer></script>
+    <script src="content.js?v=0.38.1" defer></script>
+    <script src="nagold.js?v=0.38.1" defer></script>
+    <script src="nagold-table.js?v=0.38.1" defer></script>
+    <script src="save-core.js?v=0.38.1" defer></script>
+    <script src="notebook.js?v=0.38.1" defer></script>
+    <script src="profile-progress.js?v=0.38.1" defer></script>
+    <script src="bonus-tasks.js?v=0.38.1" defer></script>
+    <script src="nav-menu.js?v=0.38.1" defer></script>
+    <script src="lesson-navigation.js?v=0.38.1" defer></script>
+    <script src="xp.js?v=0.38.1" defer></script>
+    <script src="options.js?v=0.38.1" defer></script>
+    <script src="lesson-workspace.js?v=0.38.1" defer></script>
+    <script src="lesson-save.js?v=0.38.1" defer></script>
+    <script src="lesson-core.js?v=0.38.1" defer></script>
+    <script src="l2-2.js?v=0.38.1" defer></script>
+    <script src="highlighter.js?v=0.38.1" defer></script>
+    <script src="about.js?v=0.38.1" defer></script>
   </head>
   <body class="lesson-page-body l22-page">
     <a class="skip-link" href="#lesson-main">Direkt zum Inhalt</a>
@@ -58,7 +58,7 @@
           <a class="back-link" href="index.html#lernpfad/2"><span aria-hidden="true">‹</span> Zurück zu Lernschritt L2</a>
           <div class="lesson-page-title">
             <div>
-              <h1>Absolute Adressierung</h1>
+              <h1 title="Auch genannt: Absoluter Bezug" aria-description="Auch genannt: Absoluter Bezug">Absolute Adressierung</h1>
               <p>Eine feste Aufwandspauschale für alle sechs Kurse: Du kombinierst relative und absolute Zellbezüge und kontrollierst, ob deine Formel beim Kopieren korrekt bleibt.</p>
             </div>
             <div class="lesson-score-card">
@@ -110,7 +110,7 @@
               <p>Aus L2.1 kennst du <strong>relative Bezüge</strong>: Beim Kopieren von <code>F6</code> nach <code>F7</code> wird aus <code>D6*E6</code> automatisch <code>D7*E7</code>. Das ist richtig, weil jede Kurszeile ihre eigenen Stunden und ihren eigenen Stundensatz hat.</p>
               <p>Die neue Pauschale steht dagegen für <em>alle</em> Kurse in <code>B3</code>. Würde die Formel nur <code>B3</code> enthalten, würde Excel beim Kopieren daraus <code>B4</code>, dann <code>B5</code> machen. Der Wert wandert fälschlich mit. Trifft der mitgewanderte Bezug auf einen Text, etwa eine Überschrift, zeigt Excel den Fehlerwert <code>#WERT!</code>.</p>
               <div class="formula-principle"><strong>Kopierfähige Formel in F6</strong><code>=D6*E6+$B$3</code><span><code>D6</code> und <code>E6</code> wandern beim Kopieren mit. <code>$B$3</code> bleibt immer dieselbe Zelle.</span></div>
-              <p>Das Dollarzeichen vor <code>B</code> fixiert die Spalte, das vor <code>3</code> die Zeile. Zusammen entsteht ein <strong>absoluter Bezug</strong>. Eine Formel darf relative und absolute Bezüge kombinieren.</p>
+              <p>Das Dollarzeichen vor <code>B</code> fixiert die Spalte, das vor <code>3</code> die Zeile. Mit beiden Dollarzeichen verwendest du die <strong>absolute Adressierung</strong>. In einer Formel kannst du Zellen relativ und absolut adressieren.</p>
               <p class="important-note"><strong>F4-Taste:</strong> Setze den Cursor beim Bearbeiten der Formel auf den Zellbezug <code>B3</code> und drücke <kbd>F4</kbd>, bis <code>$B$3</code> erscheint. Auf manchen Schul-PCs ist zusätzlich <kbd>Fn</kbd> nötig. Du kannst die Dollarzeichen auch direkt tippen.</p>
             </div>
           </details>
@@ -143,7 +143,7 @@
           <details class="lesson-disclosure task-section">
             <summary><span class="section-index">05 · Arbeitsauftrag</span><h2 id="l22-section-5">Die Arbeitsmappe in Excel erweitern</h2><span class="lesson-disclosure-icon" aria-hidden="true">+</span></summary>
             <div class="lesson-disclosure-body">
-<div class="lesson-task-help"><p><strong>Was bleibt beim Kopieren gleich?</strong></p><p>Setze in B3 die Pauschale ein. In F6 steht <code>=D6*E6+$B$3</code>. Sage voraus, welche Adressen F7 dann verwendet.</p><details class="lesson-task-help"><summary>Vorhersage prüfen</summary><p>F7 enthält <code>=D7*E7+$B$3</code>. Der Bezug auf die Pauschale bleibt fest.</p><p>In der Formelsammlung (neuer Tab): <a href="index.html#formeln/absoluter-bezug" target="_blank" rel="noopener">Absoluter Bezug</a></p></details></div>
+<div class="lesson-task-help"><p><strong>Was bleibt beim Kopieren gleich?</strong></p><p>Setze in B3 die Pauschale ein. In F6 steht <code>=D6*E6+$B$3</code>. Sage voraus, welche Adressen F7 dann verwendet.</p><details class="lesson-task-help"><summary>Vorhersage prüfen</summary><p>F7 enthält <code>=D7*E7+$B$3</code>. Der Bezug auf die Pauschale bleibt fest.</p><p>In der Formelsammlung (neuer Tab): <a href="index.html#formeln/absoluter-bezug" target="_blank" rel="noopener" title="Auch genannt: Absoluter Bezug" aria-description="Auch genannt: Absoluter Bezug">Absolute Adressierung</a></p></details></div>
 
               <ol class="instruction-list">
                 <li><span>1</span><div><strong>Eigene Kopie öffnen</strong><p>Kopiere das Blatt „Ergebnisansicht“ aus <code>L2.1.xlsx</code> in <code>L2.2.xlsx</code>. Behalte den Blattnamen bei. Alternativ kannst du das Blatt aus der bereitgestellten Vorlage kopieren oder die sechs Datensätze oben selbst erfassen: Kurs, Betreuer, Teilnehmerzahl, Vergütung je Stunde, Stundenzahl und Verdienst in A:F. Überschriften stehen in Zeile 5, Kurse in Zeile 6 bis 11. Verwende 16 Stunden für Badminton.</p></div></li>
@@ -215,7 +215,7 @@
                 <a class="download-item" href="materialien/BPE1/Lernfortschritt_2/Aufgabenstellungen/L2_1.1.2 Aufgabenstellung Tabellenentwurf-Absolute Adressierung.docx" download><span class="file-type">DOCX</span><strong>Aufgabenstellung: Projektwoche Teil 2</strong><span class="arrow" aria-hidden="true">↓</span></a>
                 <a class="download-item" href="materialien/BPE1/Lernfortschritt_2/Aufgabenstellungen/L2_1.1.2 Tabellenvorlage Projektwoche absolute Adressierung.xlsx" download><span class="file-type">XLSX</span><strong>Leere Excel-Vorlage: Projektwoche</strong><span class="arrow" aria-hidden="true">↓</span></a>
                 <a class="download-item" href="materialien/BPE1/Lernfortschritt_2/Informationsmaterial/L2_1.1.2a Informationsmaterial Zellen einfügen und verschieben.docx" download><span class="file-type">DOCX</span><strong>Information: Zellen und Zeilen einfügen</strong><span class="arrow" aria-hidden="true">↓</span></a>
-                <a class="download-item" href="materialien/BPE1/Lernfortschritt_2/Informationsmaterial/L2_1.1.2b Informationsmaterial Relative und Absolute Adressierung.docx" download><span class="file-type">DOCX</span><strong>Information: relative und absolute Bezüge</strong><span class="arrow" aria-hidden="true">↓</span></a>
+                <a class="download-item" href="materialien/BPE1/Lernfortschritt_2/Informationsmaterial/L2_1.1.2b Informationsmaterial Relative und Absolute Adressierung.docx" download><span class="file-type">DOCX</span><strong>Information: relative und absolute Adressierung</strong><span class="arrow" aria-hidden="true">↓</span></a>
               </div>
               <p class="download-note">Die Originaldateien werden aus Lizenzgründen nicht mit der öffentlichen Website ausgeliefert.</p>
             </div>
