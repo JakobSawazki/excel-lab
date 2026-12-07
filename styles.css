@@ -4741,6 +4741,7 @@ body #view-dashboard .hero-outcomes > span:hover small { color: color-mix(in srg
   color: var(--text);
 }
 .marker-swatch[aria-pressed="true"] { border-color: var(--marker-color); box-shadow: inset 0 0 0 1px var(--marker-color); }
+.marker-swatch.marker-erase[aria-pressed="true"] { color: var(--marker-color); }
 .marker-swatch[aria-pressed="true"] span { display: grid; place-items: center; }
 .marker-swatch[aria-pressed="true"] span::after {
   content: "";

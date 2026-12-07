@@ -33,7 +33,7 @@
   const STORAGE_KEY = "excelLab.state.v1";
   const RESCUE_KEY = "excelLab.state.rescue.v1";
   const VERSION = 1;
-  const APP_VERSION = "0.38.2";
+  const APP_VERSION = "0.39.0";
   const notePrompts = ["Das kann ich jetzt", "Diese Formel oder Methode merke ich mir", "Darauf achte ich"];
   const noteExamples = {
     1: ["Ich baue eine Tabelle mit einer Zeile pro Artikel und beschrifteten Spalten auf.",
@@ -772,7 +772,8 @@
     state = staged;
     window.dispatchEvent(new Event("excel-lab-progress-change"));
     renderAll();
-    showToast(saveCore.describeLoadedProfile(currentProfile()), 8500);
+    const imported = currentProfile();
+    if (!saveCore.resumeLoadedPosition(payload, imported)) showToast(saveCore.describeLoadedProfile(imported), 8500);
   }
 
   async function loadProgressFile() {

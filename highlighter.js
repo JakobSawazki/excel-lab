@@ -115,23 +115,22 @@
   tools.setAttribute("aria-label", "Textmarker und Notizbuch");
   tools.innerHTML = `
     ${COLORS.map(([color, name]) => `<button class="marker-swatch" type="button" data-highlight-color="${color}" title="${name} wählen, dann Text markieren. Erneut klicken oder Esc zum Ausschalten." aria-label="${name} markieren" aria-pressed="false"><span></span></button>`).join("")}
-    <button class="marker-swatch marker-erase" type="button" data-highlight-color="erase" title="Markierung entfernen" aria-label="Markierung im ausgewählten Text entfernen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
+    <button class="marker-swatch marker-erase" type="button" data-highlight-color="erase" title="Radierer wählen, dann markierten Text auswählen. Erneut klicken oder Esc zum Ausschalten." aria-label="Radierer" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
     <button class="marker-swatch reading-notebook" type="button" data-notebook="${lesson.id}" title="Notizbuch öffnen" aria-label="Notizbuch öffnen" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M4 7h3m-3 5h3m-3 5h3m6-8h4m-4 4h4"/></svg></button>`;
   root.prepend(tools);
 
-  const swatches = tools.querySelectorAll("[aria-pressed][data-highlight-color]");
-  let activeColor = null;
-  let selected = [];
+  const toolButtons = tools.querySelectorAll("[data-highlight-color]");
+  let activeTool = null;
   let pending;
   let pointerId = null;
   let touchSelection = false;
   let shiftHeld = false;
 
-  function setColor(color) {
+  function setTool(tool) {
     clearTimeout(pending);
-    activeColor = color;
-    for (const swatch of swatches) {
-      swatch.setAttribute("aria-pressed", String(swatch.dataset.highlightColor === color));
+    activeTool = tool;
+    for (const button of toolButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.highlightColor === tool));
     }
   }
 
@@ -140,13 +139,15 @@
     const profile = currentProfile(state);
     if (!profile) { toast("Lege zuerst ein Profil an, damit deine Markierungen gespeichert werden."); return; }
     const all = core.normalizeHighlights(profile.highlights);
-    all[lesson.id] = update(all[lesson.id] || [], selection, color);
+    const previous = all[lesson.id] || [];
+    if (color === "erase" && !previous.some(item => selection.some(anchor =>
+      item.block === anchor.block && item.start < anchor.end && item.end > anchor.start))) return;
+    all[lesson.id] = update(previous, selection, color);
     if (!all[lesson.id].length) delete all[lesson.id];
     profile.highlights = all;
     profile.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
-      selected = [];
       window.getSelection()?.removeAllRanges();
       // Andere Skripte der Seite (Lernstand, Profil) lesen den neuen Stand ein.
       window.dispatchEvent(new StorageEvent("storage", { key: KEY, storageArea: localStorage }));
@@ -155,19 +156,15 @@
 
   function markAfterSelection(delay) {
     clearTimeout(pending);
-    if (!activeColor || pointerId !== null || shiftHeld) return;
+    if (!activeTool || pointerId !== null || shiftHeld) return;
     pending = setTimeout(() => {
       const selection = anchors(window.getSelection());
-      if (activeColor && selection.length) saveSelection(selection, activeColor);
+      if (activeTool && selection.length) saveSelection(selection, activeTool);
     }, delay);
   }
 
   document.addEventListener("selectionchange", () => {
-    if (activeColor) markAfterSelection(touchSelection ? 300 : 0);
-    else {
-      const found = anchors(window.getSelection());
-      if (found.length || !tools.contains(document.activeElement)) selected = found;
-    }
+    if (activeTool) markAfterSelection(touchSelection ? 300 : 0);
   });
   root.addEventListener("pointerdown", (event) => {
     if (event.button !== 0 || !event.isPrimary || tools.contains(event.target)) return;
@@ -185,7 +182,7 @@
   document.addEventListener("pointerup", finishPointer);
   document.addEventListener("pointercancel", finishPointer);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setColor(null);
+    if (event.key === "Escape") setTool(null);
     if (event.key === "Shift") {
       touchSelection = false;
       shiftHeld = true;
@@ -203,23 +200,10 @@
     clearTimeout(pending);
   });
 
-  // Für den Radierer bleibt die bestehende Auswahl beim Klick erhalten.
-  tools.addEventListener("pointerdown", (event) => {
-    if (event.target.closest(".marker-erase")) event.preventDefault();
-  });
   tools.addEventListener("click", (event) => {
-    const color = event.target.closest("[data-highlight-color]")?.dataset.highlightColor;
-    if (!color) return;
-    if (color === "erase") {
-      setColor(null);
-      const live = anchors(window.getSelection());
-      const selection = live.length ? live : selected;
-      if (selection.length) saveSelection(selection, color);
-      else toast("Wähle zuerst eine Textstelle in der Einheit aus.");
-      return;
-    }
-    setColor(color === activeColor ? null : color);
-    selected = [];
+    const tool = event.target.closest("[data-highlight-color]")?.dataset.highlightColor;
+    if (!tool) return;
+    setTool(tool === activeTool ? null : tool);
     window.getSelection()?.removeAllRanges();
   });
 

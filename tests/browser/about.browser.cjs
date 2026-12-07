@@ -26,6 +26,8 @@ const versions = [...timeline.matchAll(/<li><span>([\d.]+)<\/span>/g)].map(match
       for (const file of ["index.html", ...lessons.map(lesson => lesson.page)]) {
         await page.goto(base + file);
         const logo = page.locator(".site-footer .footer-brand");
+        assert.equal(await logo.locator(".brand-copy strong").textContent(), versions[0], file);
+        assert.equal(await logo.locator("img").isVisible(), true);
         await logo.scrollIntoViewIfNeeded();
         const before = await page.evaluate(() => ({ y: scrollY, url: location.href }));
         await logo.click();

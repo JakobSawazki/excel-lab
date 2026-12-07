@@ -7,6 +7,8 @@
   if (!header || !Array.isArray(lessons) || !core || document.querySelector("#save-button")) return;
   const KEY = "excelLab.state.v1", SAVES = core.SAVES_KEY;
   const nagold = window.EXCEL_LAB_NAGOLD;
+  const lesson = lessons.find(item => item.page === location.pathname.split("/").pop());
+  const article = document.querySelector(".lesson-article");
   const mark = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11.2L20 7.8V20H5V4Z"/><path d="M8.5 4v4.8h6.5V4"/><path d="M8.5 20v-6h7v6"/></svg>';
   const button = document.createElement("button");
   button.id = "save-button"; button.type = "button"; button.className = "icon-button save-button";
@@ -43,6 +45,51 @@
     return state;
   }
   const current = state => state.profiles.find(profile => profile?.id === state.currentProfileId);
+  const headerBottom = () => header.closest(".lesson-page-header").getBoundingClientRect().bottom;
+
+  function sectionKey(section, index) {
+    const summary = section.querySelector(":scope > summary");
+    const heading = summary?.querySelector("h2, h3");
+    return (section.id || heading?.id || `${index}:${heading?.textContent || summary?.firstChild?.textContent || ""}`).slice(0, 160);
+  }
+
+  function readingPosition() {
+    if (!lesson || !article || article.closest("[hidden]")) return null;
+    const top = headerBottom();
+    const visible = window.scrollY > 0 && [...article.querySelectorAll("[data-highlight-block]")].find(element => {
+      const box = element.getBoundingClientRect();
+      return box.height > 0 && box.bottom > top && box.top < innerHeight;
+    });
+    const anchor = visible && { block: visible.dataset.highlightBlock, text: visible.textContent.slice(0, 80),
+      offset: visible.getBoundingClientRect().top - top };
+    const openSections = Array.from(article.querySelectorAll("details"), (section, index) => section.open ? sectionKey(section, index) : null).filter(Boolean);
+    return { lessonId: lesson.id, scrollY: window.scrollY, openSections, ...(anchor && { anchor }) };
+  }
+
+  function restoreReadingPosition() {
+    if (!lesson || !article || article.closest("[hidden]")) return;
+    let profile;
+    try { profile = current(readState()); } catch { return; }
+    const position = core.takeReadingPosition(lesson.id, profile);
+    if (!position) return;
+    if (position.openSections) {
+      const open = new Set(position.openSections);
+      article.querySelectorAll("details").forEach((section, index) => {
+        if (!section.closest("[data-flow-locked]")) section.open = open.has(sectionKey(section, index));
+      });
+    }
+    requestAnimationFrame(() => {
+      const anchor = position.anchor;
+      const element = anchor && article.querySelector(`[data-highlight-block="${anchor.block}"]`);
+      const box = element?.getBoundingClientRect();
+      const top = box?.height && element.textContent.startsWith(anchor.text)
+        ? window.scrollY + box.top - headerBottom() - anchor.offset
+        : position.scrollY;
+      window.scrollTo({ top, behavior: "instant" });
+      message(core.describeLoadedProfile(profile));
+    });
+  }
+
   const savedList = () => core.recentSaves();
   function render() {
     try {
@@ -61,7 +108,7 @@
     try {
       const profile=current(readState());
       if(!profile) { render(); if(!dialog.open) dialog.showModal(); message("Lege zuerst auf der Startseite ein Profil an oder lade deine Speicherdatei über das Laden-Symbol."); return false; }
-      const fileName=core.download(profile,appVersion);
+      const fileName=core.download(profile,appVersion,readingPosition());
       render(); message(`Speicherdatei zum Download bereitgestellt. ${fileName}`);
       return true;
     } catch(error) { message(error.message||"Die Speicherdatei konnte nicht erstellt werden."); return false; }
@@ -73,7 +120,10 @@
     core.persistImport(state);
     window.dispatchEvent(new StorageEvent("storage",{key:KEY,storageArea:localStorage}));
     window.dispatchEvent(new Event("excel-lab-progress-change"));
-    render(); message(core.describeLoadedProfile(current(state)));
+    const profile=current(state);
+    if (!core.resumeLoadedPosition(payload,profile)) {
+      render(); message(core.describeLoadedProfile(profile));
+    }
   }
   async function importFile(file) {
     if(!file) return;
@@ -99,4 +149,5 @@
   $("#recent-load").addEventListener("click",()=>{try {const item=savedList()[Number($("#recent-saves").value)];if(item) applyPayload(item.payload);} catch(error){message(error.message||"Der Speicherstand konnte nicht geladen werden.");}});
   window.addEventListener("storage",event=>{if(dialog.open&&(event.key===KEY||event.key===SAVES||event.key===null)) render();});
   window.addEventListener("excel-lab-progress-change",()=>{if(dialog.open) render();});
+  window.addEventListener("load", restoreReadingPosition, { once: true });
 })();

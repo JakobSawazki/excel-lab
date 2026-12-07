@@ -190,8 +190,54 @@
     };
   }
 
-  function buildPayload(profile, appVersion) {
+  function normalizeReadingPosition(position) {
+    const lesson = lessons.find(item => item.id === position?.lessonId);
+    if (!lesson || !Number.isFinite(position.scrollY) || position.scrollY < 0 || position.scrollY > 1e7) return null;
+    const mark = position.anchor;
+    const anchor = typeof mark?.block === "string" && /^b-\d{1,5}$/.test(mark.block)
+      && typeof mark.text === "string" && mark.text.length > 0 && mark.text.length <= 80
+      && Number.isFinite(mark.offset) && Math.abs(mark.offset) <= 1e6
+      ? { block: mark.block, text: mark.text, offset: mark.offset } : null;
+    const openSections = Array.isArray(position.openSections)
+      ? position.openSections.slice(0, 100).filter(key => typeof key === "string" && key.length <= 160)
+      : null;
+    return { lessonId: lesson.id, scrollY: position.scrollY,
+      ...(openSections && { openSections }), ...(anchor && { anchor }) };
+  }
+
+  const READING_RETURN = "excelLab.readingReturn.v1";
+
+  function resumeLoadedPosition(payload, profile) {
+    const position = normalizeReadingPosition(payload.readingPosition);
+    if (!position || !profile) return false;
+    const index = lessons.findIndex(lesson => lesson.id === position.lessonId);
+    // Eine Leseposition schaltet keine Lerneinheit frei.
+    if (index > 0 && !profile.progress?.[lessons[index - 1].id]?.completed) return false;
+    try { sessionStorage.setItem(READING_RETURN, JSON.stringify({ profileId: profile.id, position })); }
+    catch { return false; }
+    const destination = new URL(lessons[index].page, location.href);
+    destination.searchParams.set("leseposition", "1");
+    location.assign(destination);
+    return true;
+  }
+
+  function takeReadingPosition(lessonId, profile) {
+    const url = new URL(location.href);
+    if (url.searchParams.get("leseposition") !== "1" || !profile) return null;
+    let request;
+    try {
+      request = JSON.parse(sessionStorage.getItem(READING_RETURN) || "null");
+      if (request?.profileId !== profile.id || request.position?.lessonId !== lessonId) return null;
+      sessionStorage.removeItem(READING_RETURN);
+    } catch { return null; }
+    url.searchParams.delete("leseposition");
+    try { history.replaceState(history.state, "", url); } catch { /* Die Position ist bereits übernommen. */ }
+    return normalizeReadingPosition(request.position);
+  }
+
+  function buildPayload(profile, appVersion, readingPosition) {
     const rules = nagold();
+    const position = normalizeReadingPosition(readingPosition);
     return {
       app: "Excel-Lab",
       version: FORMAT,
@@ -199,7 +245,8 @@
       exportedAt: new Date().toISOString(),
       exportedBy: { accountName: profile.name, className: profile.className, points: xp(profile), nagold: rules ? rules.total(profile) : 0 },
       device: { id: deviceId(), type: "anonyme Browser-Installation", operatingSystem: /win/i.test(navigator.platform || "") ? "Windows" : "nicht erkannt" },
-      profile
+      profile,
+      ...(position && { readingPosition: position })
     };
   }
 
@@ -254,8 +301,8 @@
   }
 
   // Erzeugt die Speicherdatei, bietet sie zum Download an und merkt sie sich.
-  function download(profile, appVersion) {
-    const payload = buildPayload(profile, appVersion);
+  function download(profile, appVersion, readingPosition) {
+    const payload = buildPayload(profile, appVersion, readingPosition);
     prepareImport(payload);
     const name = fileName(payload);
     downloadPayload(payload, name);
@@ -335,7 +382,8 @@
 
   function upgradePayload(payload, appVersion) {
     const profile = prepareImport(payload);
-    return { ...payload, ...buildPayload(profile, appVersion), upgradedFrom: {
+    const { readingPosition, ...rest } = payload;
+    return { ...rest, ...buildPayload(profile, appVersion, readingPosition), upgradedFrom: {
       version: payload.version, appVersion: payload.appVersion || "unbekannt", exportedAt: payload.exportedAt || null
     } };
   }
@@ -553,6 +601,7 @@
     NOTEBOOK_LIMITS, NOTEBOOK_COLORS, NOTEBOOK_SIZES, NOTEBOOK_TEXT_STYLES, normalizeNotebook,
     FORMAT, SAVES_KEY, DEVICE_KEY, LESSON_XP, createId, deviceId, completedCount, bonusSolved, xpStats, xp, normalizeProfile,
     buildPayload, fileName, recentSaves, remember, describeSave, describeLoadedProfile, nextLessonAction, download, mergeImport, isSaveShortcut, isLoadShortcut, bindFileActions, notify, normalizeHighlights, MARK_COLORS,
-    MAX_FILE_BYTES, IMPORT_BACKUP_KEY, readFile, prepareImport, persistImport, upgradePayload, bindUpgradeControl
+    MAX_FILE_BYTES, IMPORT_BACKUP_KEY, readFile, prepareImport, persistImport, upgradePayload, bindUpgradeControl,
+    resumeLoadedPosition, takeReadingPosition
   });
 })();

@@ -66,7 +66,9 @@ async function verifyCheckpoint(page, lesson, step) {
   await page.setInputFiles("#import-file", {
     name: download.suggestedFilename(), mimeType: "application/json", buffer: Buffer.from(JSON.stringify(payload))
   });
-  await page.getByText(/Lernstand erfolgreich geladen.*auf\.gab/).waitFor();
+  await page.locator("#toast-region").getByText(/Lernstand erfolgreich geladen.*auf\.gab/).waitFor();
+  assert.equal(new URL(page.url()).pathname.split("/").pop(), lesson.page);
+  await stepInput(page, step).waitFor({ state: "visible" });
   await resumeFromHome(page, lesson, step);
 }
 

@@ -2,6 +2,8 @@
   "use strict";
   const triggers = document.querySelectorAll(".site-footer .footer-brand, [data-about-info]");
   if (!triggers.length) return;
+  const scriptVersion = new URL(document.currentScript.src).searchParams.get("v");
+  const version = /^\d+\.\d+\.\d+$/.test(scriptVersion) ? scriptVersion : "";
   let loading;
 
   function groupVersions(dialog) {
@@ -87,9 +89,15 @@
   }
 
   triggers.forEach(trigger => {
+    const footerLabel = trigger.querySelector(".brand-copy strong");
+    if (version && footerLabel && trigger.matches(".site-footer .footer-brand")) {
+      footerLabel.textContent = version;
+      trigger.setAttribute("aria-label", `Excel-Lab Version ${version}, Versionen und Impressum`);
+    } else {
+      trigger.setAttribute("aria-label", "Excel-Lab Versionen und Impressum");
+    }
     trigger.setAttribute("aria-haspopup", "dialog");
     trigger.setAttribute("aria-controls", "about-dialog");
-    trigger.setAttribute("aria-label", "Excel-Lab Versionen und Impressum");
     trigger.addEventListener("click", event => { event.preventDefault(); open(trigger); });
   });
   const existing = document.querySelector("#about-dialog");

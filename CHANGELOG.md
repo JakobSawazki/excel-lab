@@ -4,6 +4,10 @@ Ein Absatz je Veröffentlichung, neueste zuerst. Einzelheiten zu jeder Änderung
 [`documentation/documentation.md`](documentation/documentation.md) (Taskstatus) und in
 [`documentation/claude2codex.md`](documentation/claude2codex.md).
 
+## 0.39.0 – 2026-12-07
+
+Beim Speichern in einer Lerneinheit merkt sich Excel-Lab Kapitel, Leseposition und aufgeklappte Abschnitte. Der Radierer bleibt nach der Auswahl aktiv und lässt sich mit Esc oder einem erneuten Klick ausschalten. In L1.2 erklärt eine aufklappbare Hilfe den Zirkelbezug. Neben dem Logo im Seitenfuß steht die aktuelle Version.
+
 ## 0.38.2 – 2026-12-07
 
 Der Textmarker markiert jede neue Textauswahl direkt in der gewählten Farbe. Ein Haken zeigt die aktive Farbe. Esc oder ein erneuter Klick auf die Farbe schaltet sie aus. Die Farben haben eigene Tooltips.

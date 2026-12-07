@@ -174,6 +174,19 @@ test("Speicherdatei: Format 1, Kennzahlen, Dateiname mit Datum, Kürzel und Brow
   assert.match(core.fileName(payload), new RegExp(`^\\d{4}-\\d{2}-\\d{2}_Excel-Lab_ann\\.bei_${payload.device.id}\\.json$`));
 });
 
+test("Speicherdatei behält eine gültige Leseposition auch beim Aktualisieren", () => {
+  const { core } = load();
+  const profile = core.normalizeProfile({ name: "ann.bei", className: "WGW EK1", progress: { "l1-1": done } });
+  const position = { lessonId: "l1-2", scrollY: 1234.5, openSections: ["aufgabe-heading"],
+    anchor: { block: "b-24", text: "Material", offset: -18 } };
+  const payload = core.buildPayload(profile, "0.38.2", position);
+  assert.deepEqual(plain(payload.readingPosition), position);
+  assert.deepEqual(plain(core.upgradePayload(payload, "9.9.9").readingPosition), position);
+  const invalid = { ...payload, readingPosition: { lessonId: "https://example.test", scrollY: 200 } };
+  assert.equal(core.upgradePayload(invalid, "9.9.9").readingPosition, undefined);
+  assert.equal(core.buildPayload(profile, "9.9.9").readingPosition, undefined);
+});
+
 test("Zuletzt gespeichert: höchstens fünf, neueste zuerst, fremde Einträge entfallen", () => {
   const { core, store } = load();
   const profile = core.normalizeProfile({ name: "ann.bei", className: "WGW EK1", progress: {} });

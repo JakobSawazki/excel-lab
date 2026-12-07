@@ -952,7 +952,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         // Aus der Liste laden stellt den gespeicherten Stand wieder her, EP eingeschlossen.
         await page.evaluate((key) => { const s = JSON.parse(localStorage.getItem(key)); s.profiles[0].nagoldEntries = []; localStorage.setItem(key, JSON.stringify(s)); }, KEY);
         await page.locator("#recent-load").click();
-        await page.waitForFunction(() => /erfolgreich geladen/.test(document.querySelector("#save-feedback")?.textContent || ""));
+        await page.waitForFunction(() => /erfolgreich geladen/.test(document.querySelector("#toast-region")?.textContent || ""));
         const restored = (await state()).profiles;
         assert.equal(restored.length, 1, "dieselbe Person wird ersetzt");
         assert.deepEqual(restored[0].nagoldEntries.map((entry) => entry.points), [3]);
@@ -966,6 +966,62 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         assert.equal(await page.locator("#recent-saves option").count(), 1);
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
+    });
+
+    await check("Leseposition: Kapitel und Scrollposition aus der Speicherdatei wiederherstellen", async () => {
+      for (const width of [1440, 390]) {
+        const { context, page, errors } = await open(browser, "l1-2.html", {
+          state: profileState, viewport: { width, height: 900 }
+        });
+        const expected = base + "l1-2.html";
+        const importFile = payload => page.setInputFiles("#import-file", {
+          name: "stand.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(payload))
+        });
+        try {
+          await page.locator("#l12-formula-help").evaluate(element => {
+            element.closest(".task-section").open = element.open = true;
+            const top = element.getBoundingClientRect().top + scrollY;
+            window.scrollTo({ top: top - 160, behavior: "instant" });
+          });
+          const originalY = await page.evaluate(() => scrollY);
+          assert.ok(originalY > 500);
+          const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Alt+s")]);
+          const payload = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
+          assert.equal(payload.readingPosition.lessonId, "l1-2");
+          assert.equal(payload.readingPosition.scrollY, originalY);
+          assert.ok(payload.readingPosition.openSections.includes("l12-formula-help"));
+
+          for (const source of ["index.html", "l1-1.html"]) {
+            await page.goto(base + source);
+            await importFile(payload);
+            await page.waitForURL(expected);
+            await page.locator("#toast-region").getByText(/Lernstand erfolgreich geladen/).waitFor();
+            await page.waitForFunction(y => Math.abs(scrollY - y) <= 3, originalY);
+            assert.equal(await page.locator("#l12-formula-help").getAttribute("open"), "");
+          }
+          if (width === 1440) {
+            const anchor = payload.readingPosition.anchor;
+            assert.ok(anchor);
+            await page.setViewportSize({ width: 390, height: 900 });
+            await page.goto(base + "index.html");
+            await importFile(payload);
+            await page.waitForURL(expected);
+            await page.waitForFunction(({ block, offset }) => {
+              const target = document.querySelector(`[data-highlight-block="${block}"]`);
+              const header = document.querySelector(".lesson-page-header");
+              return target && header && Math.abs(target.getBoundingClientRect().top - header.getBoundingClientRect().bottom - offset) <= 3;
+            }, anchor);
+          }
+
+          // Ein Positionsverweis kann die Zugangsvoraussetzung nicht ersetzen.
+          await page.goto(base + "index.html");
+          await importFile({ app: "Excel-Lab", version: 1, readingPosition: payload.readingPosition,
+            profile: { name: "neu.tes", className: "TEST", progress: {} } });
+          await page.locator("#toast-region").getByText(/Lernstand erfolgreich geladen.*neu\.tes/).waitFor();
+          assert.equal(page.url(), base + "index.html");
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      }
     });
 
     await check("Profilfenster auf der Lernseite: Kürzel und Klasse ändern, Format, Profilwechsel", async () => {
@@ -1156,9 +1212,27 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         assert.deepEqual(await marker.page.locator('mark[data-study-mark="coral"]').allTextContents(), ["Organisationsteam", "Freitag"]);
         const saved = await marker.page.evaluate((key) => JSON.parse(localStorage.getItem(key)).profiles[0].highlights["l1-1"], KEY);
         assert.deepEqual(saved.map((item) => [item.quote, item.color]), [["Organisationsteam", "coral"], ["Freitag", "coral"]]);
+        const eraser = marker.page.getByRole("button", { name: "Radierer", exact: true });
         await select("Organisationsteam");
-        await marker.page.locator('[data-highlight-color="erase"]').click();
-        assert.deepEqual(await marker.page.locator("mark[data-study-mark]").allTextContents(), ["Freitag"]);
+        await eraser.click();
+        assert.equal(await eraser.getAttribute("aria-pressed"), "true");
+        assert.deepEqual(await marker.page.locator("mark[data-study-mark]").allTextContents(), ["Organisationsteam", "Freitag"]);
+        await select("Organisations");
+        await marker.page.locator("mark").filter({ hasText: /^team$/ }).waitFor();
+        await select("Freitag");
+        await marker.page.locator("mark").filter({ hasText: "Freitag" }).waitFor({ state: "detached" });
+        assert.equal(await eraser.getAttribute("aria-pressed"), "true");
+        await eraser.click();
+        assert.equal(await eraser.getAttribute("aria-pressed"), "false");
+        await select("team");
+        await mint.click();
+        await eraser.click();
+        assert.equal(await mint.getAttribute("aria-pressed"), "false");
+        await marker.page.keyboard.press("Escape");
+        assert.equal(await eraser.getAttribute("aria-pressed"), "false");
+        await select("team");
+        await marker.page.reload();
+        assert.deepEqual(await marker.page.locator("mark[data-study-mark]").allTextContents(), ["team"]);
         assert.deepEqual(marker.errors, []);
       } finally { await marker.context.close(); }
       // Lernnachweis: Esc führt wie das X zurück und öffnet das Profil.
