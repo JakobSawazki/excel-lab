@@ -4714,8 +4714,7 @@ body #view-dashboard .hero-outcomes > span:hover small { color: color-mix(in srg
   position: absolute; z-index: -1; inset: 0; border-radius: inherit;
   background: var(--brush) 0 0 / 640px 320px; content: ""; opacity: calc(var(--brush-strength) * .25); pointer-events: none;
 }
-.reading-tools-icon { display: grid; place-items: center; width: 1.9rem; color: var(--text-soft); cursor: help; }
-.reading-tools-icon svg, .marker-erase svg, .reading-notebook svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.marker-erase svg, .reading-notebook svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .marker-swatch {
   --marker-color: #f4d768;
   display: grid; place-items: center;
@@ -4741,6 +4740,14 @@ body #view-dashboard .hero-outcomes > span:hover small { color: color-mix(in srg
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--marker-color) 30%, transparent), 0 8px 18px var(--metal-shadow);
   color: var(--text);
 }
+.marker-swatch[aria-pressed="true"] { border-color: var(--marker-color); box-shadow: inset 0 0 0 1px var(--marker-color); }
+.marker-swatch[aria-pressed="true"] span { display: grid; place-items: center; }
+.marker-swatch[aria-pressed="true"] span::after {
+  content: "";
+  width: .47rem; height: .27rem;
+  border: solid #142120; border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
 mark[data-study-mark] { border-radius: 3px; padding: .05em 0; color: #142120; box-decoration-break: clone; -webkit-box-decoration-break: clone; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 mark[data-study-mark="yellow"] { background: #f4d768; }
 mark[data-study-mark="mint"] { background: #81d6b4; }
@@ -4750,7 +4757,7 @@ mark[data-study-mark] :is(code, strong, a) { color: inherit; background: transpa
 @media (max-width: 1050px) { .lesson-reading-tools { top: 76px; margin-right: auto; } }
 @media (max-width: 600px) {
   .lesson-reading-tools { max-width: 100%; gap: .28rem; }
-  .lesson-reading-tools .marker-swatch, .reading-tools-icon { width: min(2.1rem, 9vw); }
+  .lesson-reading-tools .marker-swatch { width: min(2.1rem, 9vw); }
 }
 @media (prefers-reduced-motion: reduce) { .marker-swatch { transition: none; } .marker-swatch:hover { transform: none; } }
 @media print { .lesson-reading-tools { display: none !important; } }

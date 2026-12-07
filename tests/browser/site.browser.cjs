@@ -1104,29 +1104,61 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         await lesson.page.locator("#toast-region .toast").filter({ hasText: "Speicherdatei zum Download bereitgestellt" }).waitFor();
         assert.deepEqual(lesson.errors, []);
       } finally { await lesson.context.close(); }
-      // Textmarker: markieren, nach Neuladen sichtbar, radieren (0.31.0).
+      // Textmarker: Farbe verriegeln, mehrfach markieren, ausschalten und radieren.
       const marker = await open(browser, "l1-1.html", { state });
       try {
-        const select = () => marker.page.evaluate(() => {
+        const select = (word) => marker.page.evaluate((word) => {
           const para = [...document.querySelectorAll("[data-highlight-block]")].find((e) => e.textContent.includes("Organisationsteam"));
           para.closest("details").open = true;
           const walker = document.createTreeWalker(para, NodeFilter.SHOW_TEXT);
-          let node; while ((node = walker.nextNode()) && !node.textContent.includes("Organisationsteam"));
-          const at = node.textContent.indexOf("Organisationsteam");
-          const range = document.createRange(); range.setStart(node, at); range.setEnd(node, at + "Organisationsteam".length);
+          let node; while ((node = walker.nextNode()) && !node.textContent.includes(word));
+          const at = node.textContent.indexOf(word);
+          const range = document.createRange(); range.setStart(node, at); range.setEnd(node, at + word.length);
           getSelection().removeAllRanges(); getSelection().addRange(range);
+        }, word);
+        const coral = marker.page.getByRole("button", { name: "Koralle markieren" });
+        const mint = marker.page.getByRole("button", { name: "Mint markieren" });
+        await select("Organisationsteam");
+        await coral.click();
+        assert.equal(await coral.getAttribute("aria-pressed"), "true");
+        assert.equal(await marker.page.locator("mark[data-study-mark]").count(), 0, "Farbwahl markiert nur neue Auswahlen");
+        const paragraph = marker.page.locator("[data-highlight-block]").filter({ hasText: "Organisationsteam" }).first();
+        await paragraph.scrollIntoViewIfNeeded();
+        const drag = await paragraph.evaluate(block => {
+          const text = block.firstChild;
+          const start = text.textContent.indexOf("Organisationsteam");
+          const range = document.createRange();
+          range.setStart(text, start);
+          range.setEnd(text, start + "Organisationsteam".length);
+          const rect = range.getBoundingClientRect();
+          return { left: rect.left + .1, right: rect.right - .1, y: rect.y + rect.height / 2 };
         });
-        await select();
-        await marker.page.locator('[data-highlight-color="coral"]').click();
+        await marker.page.mouse.move(drag.left, drag.y);
+        await marker.page.mouse.down();
+        await marker.page.mouse.move(drag.right, drag.y, { steps: 6 });
+        assert.equal(await marker.page.locator("mark[data-study-mark]").count(), 0, "Während des Ziehens bleibt die Auswahl veränderbar");
+        await marker.page.mouse.up();
         assert.equal(await marker.page.locator('mark[data-study-mark="coral"]').innerText(), "Organisationsteam");
+        await select("Freitag");
+        await marker.page.locator('mark[data-study-mark="coral"]').filter({ hasText: "Freitag" }).waitFor();
+        await coral.click();
+        assert.equal(await coral.getAttribute("aria-pressed"), "false");
+        await select("Kunden");
+        assert.equal(await marker.page.locator("mark").filter({ hasText: "Kunden" }).count(), 0);
+        await mint.click();
+        assert.equal(await mint.getAttribute("aria-pressed"), "true");
+        await marker.page.keyboard.press("Escape");
+        assert.equal(await mint.getAttribute("aria-pressed"), "false");
+        await select("Kunden");
+        assert.equal(await marker.page.locator('mark[data-study-mark="mint"]').count(), 0);
         await marker.page.reload();
-        await marker.page.locator('mark[data-study-mark="coral"]').evaluate(mark => { mark.closest("details").open = true; });
-        assert.equal(await marker.page.locator('mark[data-study-mark="coral"]').innerText(), "Organisationsteam", "bleibt nach Neuladen");
+        await marker.page.locator('mark[data-study-mark="coral"]').first().evaluate(mark => { mark.closest("details").open = true; });
+        assert.deepEqual(await marker.page.locator('mark[data-study-mark="coral"]').allTextContents(), ["Organisationsteam", "Freitag"]);
         const saved = await marker.page.evaluate((key) => JSON.parse(localStorage.getItem(key)).profiles[0].highlights["l1-1"], KEY);
-        assert.deepEqual(saved.map((item) => [item.quote, item.color]), [["Organisationsteam", "coral"]]);
-        await select();
+        assert.deepEqual(saved.map((item) => [item.quote, item.color]), [["Organisationsteam", "coral"], ["Freitag", "coral"]]);
+        await select("Organisationsteam");
         await marker.page.locator('[data-highlight-color="erase"]').click();
-        assert.equal(await marker.page.locator("mark[data-study-mark]").count(), 0);
+        assert.deepEqual(await marker.page.locator("mark[data-study-mark]").allTextContents(), ["Freitag"]);
         assert.deepEqual(marker.errors, []);
       } finally { await marker.context.close(); }
       // Lernnachweis: Esc führt wie das X zurück und öffnet das Profil.

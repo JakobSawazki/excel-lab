@@ -1,8 +1,7 @@
 (function () {
   "use strict";
 
-  // Textmarker auf den Lernseiten (0.31.0, wie in WorkbenchLab): Text auswählen,
-  // dann eine Farbe wählen. Die Markierungen gehören zum aktiven Profil
+  // Eine aktive Farbe markiert jede neue Textauswahl. Die Markierungen gehören zum aktiven Profil
   // (profile.highlights[lessonId]) und reisen mit der Speicherdatei.
   // Absätze, Listenpunkte, Tabellenzellen und Überschriften der Einheit erhalten
   // in Seitenreihenfolge eine Kennung b-0, b-1, …; eine Markierung wird nur
@@ -114,38 +113,112 @@
   tools.className = "lesson-reading-tools";
   tools.setAttribute("role", "toolbar");
   tools.setAttribute("aria-label", "Textmarker und Notizbuch");
-  tools.innerHTML = `<span class="reading-tools-icon" title="Textmarker: Text auswählen, dann Farbe wählen" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></span>
-    ${COLORS.map(([color, name]) => `<button class="marker-swatch" type="button" data-highlight-color="${color}" title="${name} markieren" aria-label="${name} markieren"><span></span></button>`).join("")}
+  tools.innerHTML = `
+    ${COLORS.map(([color, name]) => `<button class="marker-swatch" type="button" data-highlight-color="${color}" title="${name} wählen, dann Text markieren. Erneut klicken oder Esc zum Ausschalten." aria-label="${name} markieren" aria-pressed="false"><span></span></button>`).join("")}
     <button class="marker-swatch marker-erase" type="button" data-highlight-color="erase" title="Markierung entfernen" aria-label="Markierung im ausgewählten Text entfernen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
     <button class="marker-swatch reading-notebook" type="button" data-notebook="${lesson.id}" title="Notizbuch öffnen" aria-label="Notizbuch öffnen" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M4 7h3m-3 5h3m-3 5h3m6-8h4m-4 4h4"/></svg></button>`;
   root.prepend(tools);
 
+  const swatches = tools.querySelectorAll("[aria-pressed][data-highlight-color]");
+  let activeColor = null;
   let selected = [];
-  document.addEventListener("selectionchange", () => {
-    const found = anchors(window.getSelection());
-    if (found.length || !document.activeElement?.closest(".lesson-reading-tools")) selected = found;
-  });
-  // Ein Klick auf die Farbe darf die Auswahl nicht aufheben.
-  tools.addEventListener("pointerdown", (event) => { if (event.target.closest("[data-highlight-color]")) event.preventDefault(); });
-  tools.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-highlight-color]");
-    if (!button) return;
-    if (!selected.length) selected = anchors(window.getSelection());
-    if (!selected.length) { toast("Wähle zuerst eine Textstelle in der Einheit aus."); return; }
+  let pending;
+  let pointerId = null;
+  let touchSelection = false;
+  let shiftHeld = false;
+
+  function setColor(color) {
+    clearTimeout(pending);
+    activeColor = color;
+    for (const swatch of swatches) {
+      swatch.setAttribute("aria-pressed", String(swatch.dataset.highlightColor === color));
+    }
+  }
+
+  function saveSelection(selection, color) {
     const state = readState();
     const profile = currentProfile(state);
     if (!profile) { toast("Lege zuerst ein Profil an, damit deine Markierungen gespeichert werden."); return; }
     const all = core.normalizeHighlights(profile.highlights);
-    all[lesson.id] = update(all[lesson.id] || [], selected, button.dataset.highlightColor);
+    all[lesson.id] = update(all[lesson.id] || [], selection, color);
     if (!all[lesson.id].length) delete all[lesson.id];
     profile.highlights = all;
     profile.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
+      selected = [];
+      window.getSelection()?.removeAllRanges();
       // Andere Skripte der Seite (Lernstand, Profil) lesen den neuen Stand ein.
       window.dispatchEvent(new StorageEvent("storage", { key: KEY, storageArea: localStorage }));
     } catch { toast("Markierung konnte nicht gespeichert werden."); return; }
-    apply(all[lesson.id] || []);
+  }
+
+  function markAfterSelection(delay) {
+    clearTimeout(pending);
+    if (!activeColor || pointerId !== null || shiftHeld) return;
+    pending = setTimeout(() => {
+      const selection = anchors(window.getSelection());
+      if (activeColor && selection.length) saveSelection(selection, activeColor);
+    }, delay);
+  }
+
+  document.addEventListener("selectionchange", () => {
+    if (activeColor) markAfterSelection(touchSelection ? 300 : 0);
+    else {
+      const found = anchors(window.getSelection());
+      if (found.length || !tools.contains(document.activeElement)) selected = found;
+    }
+  });
+  root.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !event.isPrimary || tools.contains(event.target)) return;
+    clearTimeout(pending);
+    pointerId = event.pointerId;
+    touchSelection = event.pointerType === "touch";
+  });
+  function finishPointer(event) {
+    if (event.pointerId !== pointerId) return;
+    pointerId = null;
+    // Beim Ziehen mit der Maus erst nach dem Loslassen markieren. Auf
+    // Touchscreens kann die native Auswahl danach noch verschoben werden.
+    markAfterSelection(event.pointerType === "touch" ? 300 : 0);
+  }
+  document.addEventListener("pointerup", finishPointer);
+  document.addEventListener("pointercancel", finishPointer);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setColor(null);
+    if (event.key === "Shift") {
+      touchSelection = false;
+      shiftHeld = true;
+      clearTimeout(pending);
+    }
+  });
+  document.addEventListener("keyup", (event) => {
+    if (event.key !== "Shift") return;
+    shiftHeld = false;
+    markAfterSelection(0);
+  });
+  window.addEventListener("blur", () => {
+    pointerId = null;
+    shiftHeld = false;
+    clearTimeout(pending);
+  });
+
+  // Für den Radierer bleibt die bestehende Auswahl beim Klick erhalten.
+  tools.addEventListener("pointerdown", (event) => {
+    if (event.target.closest(".marker-erase")) event.preventDefault();
+  });
+  tools.addEventListener("click", (event) => {
+    const color = event.target.closest("[data-highlight-color]")?.dataset.highlightColor;
+    if (!color) return;
+    if (color === "erase") {
+      setColor(null);
+      const live = anchors(window.getSelection());
+      const selection = live.length ? live : selected;
+      if (selection.length) saveSelection(selection, color);
+      else toast("Wähle zuerst eine Textstelle in der Einheit aus.");
+      return;
+    }
+    setColor(color === activeColor ? null : color);
     selected = [];
     window.getSelection()?.removeAllRanges();
   });

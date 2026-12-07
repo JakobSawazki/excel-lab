@@ -4,6 +4,10 @@ Ein Absatz je Veröffentlichung, neueste zuerst. Einzelheiten zu jeder Änderung
 [`documentation/documentation.md`](documentation/documentation.md) (Taskstatus) und in
 [`documentation/claude2codex.md`](documentation/claude2codex.md).
 
+## 0.38.2 – 2026-12-07
+
+Der Textmarker markiert jede neue Textauswahl direkt in der gewählten Farbe. Ein Haken zeigt die aktive Farbe. Esc oder ein erneuter Klick auf die Farbe schaltet sie aus. Die Farben haben eigene Tooltips.
+
 ## 0.38.1 – 2026-12-02
 
 Kürzel und Klasse lassen sich im Profilfenster korrigieren, speichern oder als Entwurf verwerfen. Formelsammlung, Glossar und L2.2 verwenden „Absolute Adressierung“. „Absoluter Bezug“ bleibt als Tooltip und Suchbegriff verfügbar.

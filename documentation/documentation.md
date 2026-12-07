@@ -1,7 +1,7 @@
 # Excel-Lab – Projektdokumentation
 
 Stand: 27. November 2026, Europe/Berlin
-Projektversion: 0.38.1
+Projektversion: 0.38.2
 Status: 27 bebilderte A4-Merkblätter mit Download und Lesebestätigung. Eigene Kapitelnotizen lassen sich im Lernpfad schreiben und als PDF speichern.
 Zielplattform: moderner Browser auf schulischen Windows-PCs
 
