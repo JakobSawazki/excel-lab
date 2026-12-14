@@ -601,11 +601,6 @@
     }
     const themeButton = saveButton.closest(".header-actions")?.querySelector("#theme-toggle, #lesson-theme-toggle");
     if (themeButton) loadButton.closest(".file-action").after(themeButton);
-    document.addEventListener("click", event => {
-      if (!event.target.closest("[data-open-save-tools]")) return;
-      document.querySelector("#options-dialog")?.close();
-      openManager();
-    });
     document.addEventListener("keydown", event => {
       const action = isSaveShortcut(event) ? save : isLoadShortcut(event) ? load : null;
       if (!action) return;

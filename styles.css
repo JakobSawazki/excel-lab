@@ -2055,6 +2055,11 @@ h3 {
 .xp-summary strong { font-size: 2rem; color: var(--green); }
 .xp-summary span { border: 1px solid var(--metal-edge); border-radius: 999px; padding: 0.5rem 0.85rem; font-weight: 750; }
 .options-dialog { width: min(460px, calc(100% - 2rem)); }
+.option-actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.options-dialog .option-actions label { display: flex; align-items: center; gap: .65rem; min-height: 44px; margin: 0; cursor: pointer; }
+.option-actions input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--green-strong); }
+#options-reset { width: 44px; height: 44px; }
+#options-reset svg { width: 21px; height: 21px; }
 .option-group { min-width:0; margin:1.2rem 0; padding:0; border:0; }
 .option-group legend { margin-bottom:0.65rem; color:var(--text-soft); font-size:0.85rem; font-weight:750; }
 .option-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0.5rem; }
@@ -2608,6 +2613,40 @@ html[data-theme="light"][data-text-tone="lavender"] { --text:#302347; --text-sof
   z-index: 1;
   grid-area: 1 / 1;
   font-size: 0.74rem;
+}
+
+.lesson-facts, .lesson-facts span {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.lesson-facts {
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+  margin-top: .9rem;
+  color: var(--text-soft);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.lesson-facts svg {
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lesson-facts span:last-child svg { stroke: var(--amber); }
+@media screen {
+  .lesson-page-hero:has(.lesson-facts) { padding-bottom: 1.25rem; }
+  .lesson-page-hero:has(.lesson-facts) h1 {
+    max-width: 100%;
+    margin-bottom: .65rem;
+    font-size: clamp(1.75rem, 3.5vw, 3rem);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
 }
 
 .lesson-stepper {
@@ -4775,6 +4814,21 @@ mark[data-study-mark] :is(code, strong, a) { color: inherit; background: transpa
     --glass-edge: rgb(40 89 87 / 22%);
     --glass-rim: inset 0 1px 1px white, inset 0 -1px 0 rgb(255 255 255 / 55%);
   }
+  :root[data-glass="off"] {
+    --glass-shine: none;
+    --glass-fill: var(--surface-2);
+    --glass-edge: var(--line-strong);
+    --glass-shadow: none;
+  }
+  html[data-glass="off"] :is(.site-header, .lesson-reading-tools, .dialog, .nav-dropdown-menu, .nav-chapter-flyout) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+  html[data-glass="off"] body .button-primary:not(:disabled):not(.is-disabled) {
+    background-image: none;
+    box-shadow: none;
+  }
   html .profile-avatar, html .lesson-stepper li.is-active > span, html .skip-link {
     color: white; background: #087848; box-shadow: none;
   }
@@ -4856,19 +4910,19 @@ mark[data-study-mark] :is(code, strong, a) { color: inherit; background: transpa
   }
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
-      html[data-theme] :is(.site-header, .lesson-reading-tools, .dialog, .nav-dropdown-menu, .nav-chapter-flyout) {
+      html[data-theme]:not([data-glass="off"]) :is(.site-header, .lesson-reading-tools, .dialog, .nav-dropdown-menu, .nav-chapter-flyout) {
         -webkit-backdrop-filter: blur(22px) saturate(145%);
         backdrop-filter: blur(22px) saturate(145%);
         background: color-mix(in srgb, var(--surface) 89%, transparent);
         border-color: var(--glass-edge);
         box-shadow: var(--glass-rim), var(--shadow);
       }
-      html[data-theme] .site-header {
+      html[data-theme]:not([data-glass="off"]) .site-header {
         background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
         box-shadow: 0 3px 16px rgb(0 18 39 / 9%);
       }
-      html[data-theme] .site-header .location-path { background: transparent; box-shadow: none; }
-      html[data-theme] .lesson-reading-tools {
+      html[data-theme]:not([data-glass="off"]) .site-header .location-path { background: transparent; box-shadow: none; }
+      html[data-theme]:not([data-glass="off"]) .lesson-reading-tools {
         background: var(--glass-shine) color-mix(in srgb, var(--surface) 85%, transparent);
         box-shadow: var(--glass-shadow);
       }

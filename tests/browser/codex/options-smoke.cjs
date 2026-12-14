@@ -36,7 +36,7 @@ const luminance = hex => { const values = hex.trim().replace('#', '').match(/../
       }
     }
     await choose('size', 'large');
-    assert.equal(await page.locator('#options-dialog input:checked').count(), 3);
+    assert.equal(await page.locator('#options-dialog input[type=radio]:checked').count(), 3);
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), '18px');
     assert.equal(await page.evaluate(() => localStorage.getItem('excelLab.state.v1')), before);
     await page.locator('#options-dialog').screenshot({ path: __OUT + '/options-desktop.png' });
@@ -48,7 +48,13 @@ const luminance = hex => { const values = hex.trim().replace('#', '').match(/../
       await page.locator('#options-dialog').screenshot({ path: `${__OUT}/options-mobile-${width}.png` });
       await page.keyboard.press('Escape');
     }
+    await page.locator('#options-button').click();
+    const glass = page.getByRole('checkbox', { name: 'Glasdesign' });
+    assert.equal(await glass.isChecked(), true);
+    await glass.uncheck();
+    assert.equal(await page.locator('#options-dialog').evaluate(el => getComputedStyle(el).backdropFilter), 'none');
     await page.goto((__BASE + '/l3-3.html'));
+    assert.equal(await page.locator('html').getAttribute('data-glass'), 'off');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.textSize), 'large');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.background), 'sand');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'course width 320');
@@ -56,7 +62,8 @@ const luminance = hex => { const values = hex.trim().replace('#', '').match(/../
     await page.keyboard.press('Enter');
     await page.locator('#options-reset').click();
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), '16px');
-    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('excelLab.appearance.v1'))), { background: 'standard', text: 'standard', size: 'normal' });
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('excelLab.appearance.v1'))), { background: 'standard', text: 'standard', size: 'normal', glass: true });
+    assert.equal(await glass.isChecked(), true);
     await page.locator('input[name=size][value=normal]').focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('input[name=size][value=comfortable]').isChecked(), true);

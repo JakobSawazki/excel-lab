@@ -4,6 +4,12 @@ Ein Absatz je Veröffentlichung, neueste zuerst. Einzelheiten zu jeder Änderung
 [`documentation/documentation.md`](documentation/documentation.md) (Taskstatus) und in
 [`documentation/claude2codex.md`](documentation/claude2codex.md).
 
+## 0.40.1 – 2026-12-14
+
+- Die vier Arbeitsschritte bleiben in L1.1 sichtbar. Ab L1.2 stehen Dauer und XP unter einer kompakteren Einführung.
+- Das Glasdesign lässt sich in den Darstellungsoptionen ausschalten. Der Pfeil stellt die Standardwerte wieder her.
+- Die Speicherverwaltung ist weiterhin über Umschalt + Klick auf das Laden-Symbol erreichbar.
+
 ## 0.40.0 – 2026-12-14
 
 - Hell- und Dunkelmodus mit klareren Textkontrasten, ruhigen Flächen und flacheren Schaltflächen.

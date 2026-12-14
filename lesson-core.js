@@ -42,6 +42,13 @@
     const ID = lesson.id;
     const code = lesson.code;
     const points = lesson.points || 100;
+    const facts = $(".lesson-facts");
+    if (facts) {
+      facts.innerHTML = '<span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>'
+        + '<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z"/></svg></span>';
+      facts.firstElementChild.append(lesson.duration.replace(" Min.", " Minuten"));
+      facts.lastElementChild.append(points + " XP");
+    }
     const prefix = ID.replace("-", "");
     const answers = config.answers;
     const hints = config.hints;

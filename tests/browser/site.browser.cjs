@@ -1011,7 +1011,9 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
           assert.equal(await page.locator("#l12-zirkelbezug").evaluate(details => details.open), true);
           assert.equal(await page.locator("#lesson-profile-name").textContent(), "tes.pro · WGW EK1");
           await page.locator("#options-button").click();
-          await page.getByRole("button", { name: "Speicherdatei auswählen und verwalten" }).click();
+          assert.equal(await page.locator("#options-dialog [data-open-save-tools]").count(), 0);
+          await page.keyboard.press("Escape");
+          await page.locator("#load-button").click({ modifiers: ["Shift"] });
           assert.equal(await page.locator("#import-button").isVisible(), true);
           assert.deepEqual(errors, []);
         } finally { await context.close(); }

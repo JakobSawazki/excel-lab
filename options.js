@@ -1,13 +1,14 @@
 (function () {
   "use strict";
   const key = "excelLab.appearance.v1";
-  const defaults = { background: "standard", text: "standard", size: "normal" };
+  const defaults = { background: "standard", text: "standard", size: "normal", glass: true };
   const presets = {
     background: [["standard", "Standard"], ["green", "Smaragd"], ["graphite", "Graphit"], ["violet", "Violett"], ["sand", "Sand"]],
     text: [["standard", "Standard"], ["warm", "Warmer Leseton"], ["contrast", "Hoher Kontrast"], ["mint", "Mint"], ["lavender", "Lavendel"]],
     size: [["normal", "Normal"], ["comfortable", "Etwas größer"], ["large", "Groß"]]
   };
   const allowed = Object.fromEntries(Object.entries(presets).map(([name, choices]) => [name, choices.map(([value]) => value)]));
+  allowed.glass = [true, false];
   const root = document.documentElement;
   let preferences;
   function read() {
@@ -19,6 +20,7 @@
     root.dataset.background = preferences.background;
     root.dataset.textTone = preferences.text;
     root.dataset.textSize = preferences.size;
+    root.dataset.glass = preferences.glass ? "on" : "off";
   }
   preferences = read();
   apply();
@@ -48,12 +50,19 @@
     ${choices("background", "Hintergrund")}
     ${choices("text", "Schriftfarbe")}
     ${choices("size", "Schriftgröße")}
-    <button class="button button-secondary button-full" id="options-reset" type="button">Standard wiederherstellen</button>
-    ${document.querySelector("#save-button, .lesson-page-header") ? '<button class="text-button" type="button" data-open-save-tools>Speicherdatei auswählen und verwalten</button>' : ""}
+    <div class="option-actions">
+      <label><input type="checkbox" name="glass">Glasdesign</label>
+      <button class="icon-button" id="options-reset" type="button" aria-label="Standard wiederherstellen" title="Standard wiederherstellen">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1.8 8"/></svg>
+      </button>
+    </div>
     <p class="sr-only" id="options-status" role="status"></p>
   </div>`;
   document.body.append(dialog);
-  function sync() { dialog.querySelectorAll('input[type="radio"]').forEach(input => input.checked = input.value === preferences[input.name]); }
+  function sync() {
+    dialog.querySelectorAll('input[type="radio"]').forEach(input => input.checked = input.value === preferences[input.name]);
+    dialog.querySelector('input[name="glass"]').checked = preferences.glass;
+  }
   function save() {
     apply();
     try {
@@ -63,8 +72,9 @@
   }
   dialog.addEventListener("change", event => {
     const name = event.target.name;
-    if (!allowed[name]?.includes(event.target.value)) return;
-    preferences[name] = event.target.value;
+    const value = name === "glass" ? event.target.checked : event.target.value;
+    if (!allowed[name]?.includes(value)) return;
+    preferences[name] = value;
     save();
   });
   button.addEventListener("click", () => { sync(); if (!dialog.open) dialog.showModal(); });

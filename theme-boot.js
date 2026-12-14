@@ -16,6 +16,7 @@
     ? state.theme
     : window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   // options.js prüft die Werte später gegen seine Liste und berichtigt sie.
+  root.dataset.glass = appearance?.glass === false ? "off" : "on";
   if (word(appearance?.background)) root.dataset.background = appearance.background;
   if (word(appearance?.text)) root.dataset.textTone = appearance.text;
   if (word(appearance?.size)) root.dataset.textSize = appearance.size;
