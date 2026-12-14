@@ -97,16 +97,6 @@
     lessonFooter.append(intro, links);
   }
   // Druckansicht: alle Abschnitte öffnen und danach den vorigen Zustand wiederherstellen.
-  const printActions = document.querySelector(".lesson-workspace-actions");
-  if (printActions) {
-    const printButton = document.createElement("button");
-    printButton.type = "button";
-    printButton.className = "button button-secondary";
-    printButton.dataset.printLesson = "";
-    printButton.textContent = "Drucken";
-    printButton.addEventListener("click", () => window.print());
-    printActions.append(printButton);
-  }
   let openBeforePrint = null;
   window.addEventListener("beforeprint", () => {
     const sections = Array.from(document.querySelectorAll(".lesson-article details"))

@@ -66,7 +66,7 @@
       steps: [
         "Lies zuerst alle Informationen auf der L1.1-Seite.",
         "Entwirf die Getränkeliste mit Getränkeart, Einkaufspreis je Flasche, Menge und Gesamtpreis.",
-        "Prüfe deine Excel-Tabelle und speichere sie im Ordner Ergebnisse als „L1.1.xlsx“."
+        "Prüfe deine Excel-Tabelle und speichere sie im Ordner Informatik als „L1.1.xlsx“."
       ],
       checks: ["Informationen vollständig gelesen", "Tabellenentwurf und Berechnungen fertig", "Excel-Datei unter dem vorgegebenen Namen gespeichert"],
       tip: "Wenn eine Überschrift abgeschnitten wird, doppelklicke auf die rechte Grenze des Spaltenkopfs. Excel stellt dann die optimale Breite ein.",
@@ -106,7 +106,7 @@
         "Berechne die Positionen und Materialsumme, danach Bestellkosten, Kosten pro Teilnehmer und Restbudget.",
         "Prüfe Mengen-, Lieferkosten- und Teilnehmeränderungen getrennt und stelle alle Ausgangswerte zurück."
       ],
-      checks: ["Informationen gelesen und alle neun Formeln geprüft", "Änderungstests durchgeführt und Ausgangswerte wiederhergestellt", "Datei im Ordner Ergebnisse als L1.2.xlsx gespeichert"],
+      checks: ["Informationen gelesen und alle neun Formeln geprüft", "Änderungstests durchgeführt und Ausgangswerte wiederhergestellt", "Datei im Ordner Informatik als L1.2.xlsx gespeichert"],
       tip: "Ein angezeigter Wert ist nur das Ergebnis. In der Bearbeitungsleiste siehst du die zugrunde liegende Formel.",
       downloads: [
         resource("Lernfortschritt_1/Aufgabenstellungen/L1_2 Aufgabenstellung Formeln in Excel.docx", "Aufgabe Formeln in Excel", "DOCX"),
@@ -139,7 +139,7 @@
       steps: [
         "Öffne deine Datei aus L1.2 und folge dem vollständigen Formatierungsauftrag auf der L1.3-Seite.",
         "Setze die Überschrift, Spaltenköpfe, Währungsbeträge und Mengenangaben passend.",
-        "Prüfe Formeln und Lesbarkeit; speichere als L1.3.xlsx im Ordner Ergebnisse."
+        "Prüfe Formeln und Lesbarkeit; speichere als L1.3.xlsx im Ordner Informatik."
       ],
       checks: ["Schrift, Farben, Ausrichtung, Umbruch und Rahmen gestaltet", "Zahlenformate stimmen und Formeln funktionieren", "L1.3.xlsx gespeichert"],
       tip: "Nutze „Format übertragen“, wenn mehrere Zellen exakt gleich gestaltet werden sollen.",
@@ -479,7 +479,7 @@
         "Erweitere die bisherige Altersregel um die Kategorie Kind bis einschließlich 12 Jahre.",
         "Teste die Jahresdifferenzen 12, 13, 17 und 18.",
         "Ordne Tageskartenpreise über feste Zellbezüge auf eine Tarifliste zu und teste eine Preisänderung.",
-        "Speichere die Skiausfahrt als Teil 2, Teil 3 und Teil 4 im Ordner Ergebnisse."
+        "Speichere die Skiausfahrt mit den Tabellenblättern für Teil 2, Teil 3 und Teil 4 in L3.2.xlsx im Ordner Informatik."
       ],
       checks: ["JAHR-Formeln und Teil 2 gespeichert", "Drei Tarifgruppen und vier Grenztests geprüft", "Preisänderungstest und Teil 4 gespeichert"],
       tip: "Prüfe zuerst die kleinste Altersgrenze. Bis einschließlich 12 bedeutet <=12. Die vereinfachte Jahresdifferenz ist kein taggenaues Alter.",

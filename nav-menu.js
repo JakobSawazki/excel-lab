@@ -87,6 +87,29 @@
 
   // Öffnen und Schließen per Maus, Fokus, Pfeilknöpfen und Escape.
   function bindMenu(menu, learningButton) {
+    const nav = menu.closest(".main-nav");
+    const more = node("button", "nav-link mobile-more");
+    more.type = "button";
+    more.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>Menü';
+    menu.after(more);
+    function showLinks(open) {
+      nav.classList.toggle("more-open", open);
+      more.setAttribute("aria-expanded", String(open));
+    }
+    showLinks(false);
+    more.addEventListener("click", () => showLinks(!nav.classList.contains("more-open")));
+    document.addEventListener("click", event => {
+      if (!more.contains(event.target)) showLinks(false);
+    });
+    nav.addEventListener("focusout", event => {
+      if (!nav.contains(event.relatedTarget)) showLinks(false);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && nav.classList.contains("more-open")) {
+        showLinks(false);
+        more.focus();
+      }
+    });
     let suppressFocusOpen = false;
     // Mit der Maus öffnet schon das Zeigen. Ein Klick auf den Pfeil soll das
     // gerade geöffnete Menü dann nicht wieder schließen.

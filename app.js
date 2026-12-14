@@ -33,7 +33,7 @@
   const STORAGE_KEY = "excelLab.state.v1";
   const RESCUE_KEY = "excelLab.state.rescue.v1";
   const VERSION = 1;
-  const APP_VERSION = "0.39.0";
+  const APP_VERSION = "0.40.0";
   const notePrompts = ["Das kann ich jetzt", "Diese Formel oder Methode merke ich mir", "Darauf achte ich"];
   const noteExamples = {
     1: ["Ich baue eine Tabelle mit einer Zeile pro Artikel und beschrifteten Spalten auf.",
@@ -51,7 +51,6 @@
   };
   // XP-Regel (Einheiten und Bonusaufgaben) steht in save-core.js.
   const POINTS_PER_LESSON = saveCore.LESSON_XP;
-  const ACCOUNT_PATTERN = /^[a-zäöüß]{3}\.[a-zäöüß]{3}$/;
   const routeMap = {
     dashboard: "uebersicht",
     learning: "lernpfad",
@@ -119,22 +118,12 @@
     const nextProfile = next.profiles.find((profile) => profile.id === next.currentProfileId);
     const sameProfile = previousProfile?.id === nextProfile?.id;
     const manager = $("#manager-dialog");
-    const draft = manager.open && sameProfile ? [
-      [$("#profile-edit-name"), previousProfile?.name || ""],
-      [$("#profile-edit-class"), previousProfile?.className || ""]
-    ].filter(([input, saved]) => input.value !== saved).map(([input]) => ({
-      input, value: input.value, start: input.selectionStart, end: input.selectionEnd
-    })) : [];
     state = next;
     if (!sameProfile) {
       manager.close();
       $("#profile-dialog").close();
     }
     renderAll();
-    draft.forEach(({ input, value, start, end }) => {
-      input.value = value;
-      input.setSelectionRange(start, end);
-    });
     window.dispatchEvent(new Event("excel-lab-progress-change"));
   }
 
@@ -669,9 +658,6 @@
     $("#nagold-total").disabled = !current;
     $("#nagold-total-value").textContent = `${nagoldTotal(current)} EP`;
     $("#nagold-total").setAttribute("aria-label", `${nagoldTotal(current)} EP: Tabelle bearbeiten`);
-    $("#profile-edit-form").hidden = !current;
-    $("#profile-edit-name").value = current?.name || "";
-    $("#profile-edit-class").value = current?.className || "";
     $("#developer-profile-actions").hidden = !window.EXCEL_LAB_DEV?.enabled;
     $("#reset-button").disabled = !current;
     $("#rescue-button").hidden = rescueCopy() === null;
@@ -682,29 +668,11 @@
   }
 
   function validateProfileFields(nameInput, classInput) {
-    nameInput.value = nameInput.value.trim().toLocaleLowerCase("de");
-    classInput.value = classInput.value.trim().replace(/\s+/g, " ").toLocaleUpperCase("de");
-    nameInput.setCustomValidity(ACCOUNT_PATTERN.test(nameInput.value) ? "" : "Bitte das Format abc.xyz verwenden.");
-    classInput.setCustomValidity(classInput.value.length >= 3 ? "" : "Bitte die vollständige Klassenbezeichnung eintragen.");
-    return nameInput.reportValidity() && classInput.reportValidity();
-  }
-
-  function editCurrentProfile() {
-    syncStoredState();
-    const profile = currentProfile();
-    if (!profile || !$("#manager-dialog").open) return;
-    const nameInput = $("#profile-edit-name");
-    const classInput = $("#profile-edit-class");
-    if (nameInput.readOnly || !validateProfileFields(nameInput, classInput)) return;
-    if (profile.name !== nameInput.value || profile.className !== classInput.value) {
-      const updated = { ...profile, name: nameInput.value, className: classInput.value, updatedAt: new Date().toISOString() };
-      if (!saveState({ ...state, profiles: state.profiles.map(item => item.id === profile.id ? updated : item) })) {
-        $(".profile-details-feedback").textContent = "Die Profilangaben konnten nicht gespeichert werden.";
-        return;
-      }
-      renderAll();
+    for (const [field, input] of [["name", nameInput], ["className", classInput]]) {
+      input.value = saveCore.profileFieldValue(field, input.value);
+      input.setCustomValidity(saveCore.profileFieldError(field, input.value));
     }
-    nameInput.form.dispatchEvent(new Event("profile-details-saved"));
+    return nameInput.reportValidity() && classInput.reportValidity();
   }
 
   function createProfile(name, className) {
@@ -759,11 +727,11 @@
   }
 
   // Übernimmt einen geprüften Speicherstand; gemeinsam für Datei und Liste.
-  function applyImportedPayload(payload) {
+  function applyImportedPayload(payload, automatic = false) {
     // Erst auf einer Kopie arbeiten; kein scheinbar erfolgreicher Import bei
     // vollem Speicher und kein Überschreiben jüngerer Änderungen anderer Tabs.
     const staged = JSON.parse(JSON.stringify(loadState(state)));
-    if (saveCore.mergeImport(staged, payload, (question) => window.confirm(question)) === "cancelled") {
+    if (saveCore.mergeImport(staged, payload, (question) => window.confirm(question), { automatic }) === "cancelled") {
       showToast("Laden abgebrochen. Dein Lernstand ist unverändert.");
       return;
     }
@@ -774,6 +742,14 @@
     renderAll();
     const imported = currentProfile();
     if (!saveCore.resumeLoadedPosition(payload, imported)) showToast(saveCore.describeLoadedProfile(imported), 8500);
+  }
+
+  function loadLatestProgress() {
+    syncStoredState();
+    const item = saveCore.previousDaySave(currentProfile());
+    if (!item) return loadProgressFile();
+    try { applyImportedPayload(item.payload, true); }
+    catch (error) { showToast(error.message || "Der Speicherstand konnte nicht geladen werden."); }
   }
 
   async function loadProgressFile() {
@@ -1003,7 +979,7 @@
       renderProfileManager();
       $("#manager-dialog").showModal();
     });
-    saveCore.bindFileActions({ save: exportProgress, load: loadProgressFile, openManager: () => {
+    saveCore.bindFileActions({ save: exportProgress, load: loadLatestProgress, openManager: () => {
       renderProfileManager();
       renderRecentSaves();
       if (!$("#save-dialog").open) $("#save-dialog").showModal();
@@ -1013,10 +989,6 @@
     bindNagoldEvents();
     $("#import-button").addEventListener("click", loadProgressFile);
     $("#import-file").addEventListener("change", (event) => importProgress(event.target.files?.[0]));
-    $("#profile-edit-form").addEventListener("submit", (event) => {
-      event.preventDefault();
-      editCurrentProfile();
-    });
     $("#new-profile-button").addEventListener("click", () => {
       if (!window.EXCEL_LAB_DEV?.enabled) return;
       $("#manager-dialog").close();
@@ -1045,7 +1017,6 @@
       event.target.value = event.target.value.toLocaleUpperCase("de");
       event.target.setCustomValidity("");
     });
-    $$("#profile-edit-form input").forEach((input) => input.addEventListener("input", () => input.setCustomValidity("")));
     $$('dialog:not(.notebook-dialog)').forEach((dialog) => {
       dialog.addEventListener("click", (event) => {
         if (event.target === dialog) dialog.close();

@@ -47,10 +47,7 @@
     lessonManager.innerHTML = `<div class="dialog-content">
       <button class="dialog-close" type="button" aria-label="Dialog schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
       <h2 id="manager-dialog-title">Profil</h2><div class="profile-list" id="profile-list"></div>
-      <form id="profile-edit-form" class="profile-edit-form">
-        <label><span>Kürzel</span><input id="profile-edit-name" type="text" maxlength="7" pattern="[a-zäöüß]{3}\\.[a-zäöüß]{3}" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="z. B. jak.saw"></label>
-        <label><span>Klassenbezeichnung</span><input id="profile-edit-class" type="text" minlength="3" maxlength="32" required autocapitalize="characters" spellcheck="false" placeholder="z. B. WGW EK1"></label>
-      </form>
+      <div id="profile-edit-form" class="profile-edit-form" hidden></div>
       <div class="manager-panels"><div class="manager-panel-slot" id="xp-slot"></div>
         <span class="tip-wrap nagold-tip-wrap"><button class="nagold-total" type="button" id="nagold-total" aria-haspopup="dialog" aria-controls="nagold-dialog" aria-describedby="nagold-tip"><span class="nagold-panel-title">Deine EP</span><span class="nagold-panel-value"><span class="nagold-coin" aria-hidden="true"></span><strong id="nagold-total-value">0 EP</strong><span class="nagold-edit-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4"/></svg></span></span><span class="nagold-goal"><progress id="nagold-goal-progress" max="100" value="0" aria-hidden="true"></progress><span class="nagold-goal-text" id="nagold-goal-text">0 / 100 · Jahresziel</span></span></button><span class="tip" role="tooltip" id="nagold-tip"></span></span>
       </div><a class="button button-secondary" id="certificate-link" href="nachweis.html">Lernnachweis</a>
@@ -64,53 +61,95 @@
     profileButton.addEventListener("click", event => {
       if (!currentProfile()) return;
       event.preventDefault();
-      renderLessonProfile(true);
       refresh();
       lessonManager.showModal();
     });
-    const editForm = lessonManager.querySelector("#profile-edit-form");
-    editForm.addEventListener("input", event => event.target.setCustomValidity?.(""));
-    editForm.addEventListener("submit", event => { event.preventDefault(); editLessonProfile(); });
     lessonManager.querySelector("#nagold-total").addEventListener("click", openLessonNagold);
   }
   const managerList = document.querySelector("#manager-dialog #profile-list");
-  const profileForm = document.querySelector("#profile-edit-form");
-  if (profileForm) {
-    profileForm.insertAdjacentHTML("afterbegin", '<button class="button button-secondary profile-details-edit" type="button" aria-controls="profile-details-actions" aria-expanded="false">Profilangaben bearbeiten</button>');
-    profileForm.insertAdjacentHTML("beforeend", '<div class="profile-details-actions" id="profile-details-actions" hidden><button class="button button-primary" type="submit">Änderungen speichern</button><button class="button button-secondary" type="button" data-profile-cancel>Abbrechen</button></div>');
-    const edit = profileForm.querySelector(".profile-details-edit");
-    const feedback = profileForm.querySelector("[role='status']");
-    const actions = profileForm.querySelector(".profile-details-actions");
-    const [name, className] = profileForm.querySelectorAll("input");
-    profileForm.noValidate = true;
-    function setEditing(active) {
-      name.readOnly = className.readOnly = !active;
-      actions.hidden = !active;
-      edit.setAttribute("aria-expanded", String(active));
-      edit.disabled = active;
-      if (feedback) feedback.textContent = "";
-      if (active) {
-        name.defaultValue = name.value;
-        className.defaultValue = className.value;
+  const profileFields = document.querySelector("#profile-edit-form");
+  const feedback = document.createElement("p");
+  feedback.className = "profile-details-feedback";
+  feedback.id = "profile-edit-feedback";
+  feedback.setAttribute("role", "status");
+  const fields = [
+    ["name", "name", "Kürzel", 16],
+    ["className", "class", "Klassenbezeichnung", 32]
+  ].map(([field, suffix, label, maxLength]) => {
+    const row = document.createElement("div");
+    const id = "profile-edit-" + suffix;
+    row.innerHTML = '<label for="' + id + '">' + label + '</label><div class="profile-field-control">' +
+      '<input id="' + id + '" type="text" readonly maxlength="' + maxLength + '" spellcheck="false" aria-describedby="profile-edit-feedback">' +
+      '<button class="icon-button profile-field-edit" type="button" aria-label="' + label + ' bearbeiten" title="' + label + ' bearbeiten">' +
+      '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4"/></svg></button></div>';
+    const input = row.querySelector("input");
+    const pencil = row.querySelector("button");
+    let draft = null;
+    input.autocomplete = field === "name" ? "username" : "off";
+    input.autocapitalize = field === "name" ? "none" : "characters";
+    input.tabIndex = -1;
+    profileFields.append(row);
+    function finish(cancel, refocus) {
+      if (!draft) return;
+      const profile = currentProfile();
+      const value = window.ExcelLabSave.profileFieldValue(field, input.value);
+      const switched = draft.id !== profile?.id;
+      let message = "";
+      if (!cancel && !switched && value !== draft.value) {
+        message = window.ExcelLabSave.profileFieldError(field, value);
+        if (message && refocus) {
+          input.setAttribute("aria-invalid", "true");
+          feedback.textContent = message;
+          return;
+        }
+        if (!message && profile[field] !== draft.value && profile[field] !== value) {
+          message = "Das Feld wurde in einem anderen Fenster geändert.";
+        }
+        if (!message && writeProfile(draft.id, current => { current[field] = value; })) {
+          message = "Profilangaben gespeichert.";
+        } else if (!message) {
+          message = "Die Profilangaben konnten nicht gespeichert werden.";
+        }
       }
-      if (!active) {
-        const profile = currentProfile();
-        name.value = profile?.name || "";
-        className.value = profile?.className || "";
-        name.setCustomValidity("");
-        className.setCustomValidity("");
-      }
+      draft = null;
+      input.readOnly = true;
+      input.tabIndex = -1;
+      input.removeAttribute("aria-invalid");
+      input.value = currentProfile()?.[field] || "";
+      pencil.hidden = false;
+      if (switched && !cancel) refresh();
+      feedback.textContent = message;
+      if (refocus && !profileFields.hidden) pencil.focus({ preventScroll: true });
     }
-    setEditing(false);
-    edit.addEventListener("click", () => { setEditing(true); name.focus(); });
-    profileForm.querySelector("[data-profile-cancel]").addEventListener("click", () => { setEditing(false); edit.focus(); });
-    profileForm.addEventListener("profile-details-saved", () => {
-      setEditing(false);
-      if (feedback) feedback.textContent = "Profilangaben gespeichert.";
-      edit.focus();
+    pencil.addEventListener("click", () => {
+      const profile = currentProfile();
+      if (!profile) return;
+      draft = { id: profile.id, value: profile[field] || "" };
+      feedback.textContent = "";
+      input.readOnly = false;
+      input.tabIndex = 0;
+      input.focus({ preventScroll: true });
+      input.select();
+      pencil.hidden = true;
     });
-    profileForm.closest("dialog").addEventListener("close", () => setEditing(false));
-  }
+    input.addEventListener("keydown", event => {
+      if (!draft || event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish(event.key === "Escape", true);
+    });
+    input.addEventListener("blur", () => finish(false, false));
+    input.addEventListener("input", () => {
+      feedback.textContent = "";
+      input.removeAttribute("aria-invalid");
+    });
+    profileFields.closest("dialog").addEventListener("close", () => finish(true, false));
+    return profile => {
+      if (draft && draft.id !== profile?.id) finish(true, false);
+      if (!draft) input.value = profile?.[field] || "";
+    };
+  });
+  profileFields.append(feedback);
   let panel;
   if (managerList) {
     // Startseite: Abschnitt im Profilfenster.
@@ -197,35 +236,19 @@
     progress.max = next === undefined ? 1 : next - base;
     progress.value = next === undefined ? 1 : xp - base;
     progress.setAttribute("aria-label", next === undefined ? "Höchstes Level erreicht" : `Fortschritt zu Level ${levelIndex + 2}`);
-    if (lessonProfile) renderLessonProfile(false);
+    profileFields.hidden = !profile;
+    fields.forEach(update => update(profile));
+    if (lessonProfile) renderLessonProfile();
   }
 
-  let editingProfileId = null;
   function status(message) {
-    const box = lessonManager.querySelector("#lesson-profile-status");
+    const box = lessonManager?.querySelector("#lesson-profile-status");
+    if (!box) return;
     box.hidden = !message;
     box.textContent = message;
   }
-  function renderLessonProfile(fields) {
+  function renderLessonProfile() {
     const profile = currentProfile();
-    const nameField = lessonManager.querySelector("#profile-edit-name");
-    const classField = lessonManager.querySelector("#profile-edit-class");
-    if (fields || editingProfileId !== profile?.id) {
-      // Wurde das Profil in einem anderen Fenster gewechselt, zeigen die Felder
-      // das neue Profil; der Hinweis erklärt, warum sich die Werte geändert haben.
-      const switched = !fields && editingProfileId !== null && editingProfileId !== (profile?.id || null);
-      editingProfileId = profile?.id || null;
-      status(switched ? "Ein anderes Profil ist jetzt aktiv. Die Felder zeigen seine Angaben." : "");
-      nameField.setCustomValidity("");
-      classField.setCustomValidity("");
-      nameField.value = profile?.name || "";
-      classField.value = profile?.className || "";
-      nameField.defaultValue = nameField.value;
-      classField.defaultValue = classField.value;
-    } else if (nameField.readOnly) {
-      nameField.value = profile?.name || "";
-      classField.value = profile?.className || "";
-    }
     const list = lessonManager.querySelector("#profile-list");
     list.replaceChildren();
     if (profile) {
@@ -242,7 +265,6 @@
         card.append(progressButton); list.append(progressDetail);
       }
     }
-    lessonManager.querySelector("#profile-edit-form").hidden = !profile;
     lessonManager.querySelector("#nagold-total").disabled = !profile || !nagold;
     lessonManager.querySelector("#nagold-total-value").textContent = `${nagold && profile ? nagold.total(profile) : 0} EP`;
     lessonManager.querySelector("#nagold-total").setAttribute("aria-label", `${nagold && profile ? nagold.total(profile) : 0} EP: Tabelle bearbeiten`);
@@ -260,27 +282,6 @@
       window.dispatchEvent(new Event("excel-lab-progress-change"));
       return true;
     } catch { status("Speichern ist nicht möglich. Deine Änderungen wurden nicht übernommen."); return false; }
-  }
-  function editLessonProfile() {
-    const name = lessonManager.querySelector("#profile-edit-name"), className = lessonManager.querySelector("#profile-edit-class");
-    if (name.readOnly) return;
-    name.value = name.value.trim().toLocaleLowerCase("de");
-    className.value = className.value.trim().replace(/\s+/g, " ").toLocaleUpperCase("de");
-    name.setCustomValidity(/^[a-zäöüß]{3}\.[a-zäöüß]{3}$/.test(name.value) ? "" : "Bitte das Format abc.xyz verwenden.");
-    className.setCustomValidity(className.value.length >= 3 && className.value.length <= className.maxLength ? "" : "Bitte die vollständige Klassenbezeichnung eintragen.");
-    if (!name.reportValidity() || !className.reportValidity()) return;
-    const current = currentProfile();
-    if (current?.id === editingProfileId && current.name === name.value && current.className === className.value) {
-      name.form.dispatchEvent(new Event("profile-details-saved"));
-      return;
-    }
-    if (writeProfile(editingProfileId, profile => {
-      if (name.value !== name.defaultValue) profile.name = name.value;
-      if (className.value !== className.defaultValue) profile.className = className.value;
-    })) {
-      renderLessonProfile(true); status("Profilangaben aktualisiert.");
-      name.form.dispatchEvent(new Event("profile-details-saved"));
-    }
   }
   // Dieselbe EP-Tabelle wie auf der Startseite (nagold-table.js).
   function openLessonNagold() {

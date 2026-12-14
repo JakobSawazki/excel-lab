@@ -11,13 +11,15 @@ const { chromium } = require(process.env.EXCEL_LAB_PLAYWRIGHT || 'C:/Users/PC/.c
  try {
   const page = await browser.newPage({ viewport:{width:1440,height:1000} });
   const errors=[]; page.on('pageerror', e=>errors.push(e.message));
+  await page.route('**/*', route => route.request().url().startsWith(__BASE + '/') ? route.continue() : route.abort());
   await page.goto((__BASE + '/l1-2.html'));
   assert.equal(await page.locator('#lab-quantity').isVisible(),false,'prerequisite respected');
-  await page.addInitScript(()=>localStorage.setItem('excelLab.state.v1',JSON.stringify({version:1,theme:'dark',currentProfileId:'test',profiles:[{id:'test',name:'tes.pro',className:'WGW EK1',progress:{'l1-1':{completed:true}}}]})));
+  await page.addInitScript(()=>localStorage.setItem('excelLab.state.v1',JSON.stringify({version:1,theme:'dark',currentProfileId:'test',profiles:[{id:'test',name:'tes.pro',className:'WGW EK1',progress:{'l1-1':{completed:true},'l1-2':{reading:{'flow-introduction':true,'ziel-heading':true,'grundlagen-heading':true}}}}]})));
   await page.reload();
   const before=await page.evaluate(()=>localStorage.getItem('excelLab.state.v1'));
   const demo=page.locator('.formula-lab-disclosure');
-  await demo.locator('summary').focus(); await page.keyboard.press('Enter');
+  assert.match(await demo.innerText(), /Sage voraus, was 12 Hefte kosten/);
+  await page.locator('#l12-browser-demo > summary').click();
   assert.equal(await page.locator('#lab-quantity').isVisible(),true);
   await page.locator('#lab-quantity').focus(); await page.keyboard.press('Home');
   assert.match(await page.locator('#lab-total').innerText(),/2,50/);
@@ -36,7 +38,7 @@ const { chromium } = require(process.env.EXCEL_LAB_PLAYWRIGHT || 'C:/Users/PC/.c
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await demo.screenshot({path:__OUT + '/formula-lab-mobile.png'});
-  await demo.locator('summary').click(); assert.equal(await page.locator('#lab-quantity').isVisible(),false);
+  await page.locator('#l12-browser-demo > summary').click(); assert.equal(await page.locator('#lab-quantity').isVisible(),false);
   await page.goto((__BASE + '/')); assert.equal(await page.locator('#lab-quantity').count(),0);
   assert.deepEqual(errors,[]); console.log('Formula lab passed: prerequisite, lesson order, quantity/reset, unchanged progress, dark/light/mobile, disclosure, absent on homepage');
  }finally{await browser.close();}

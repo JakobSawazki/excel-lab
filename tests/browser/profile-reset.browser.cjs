@@ -59,17 +59,17 @@ const stored = page => page.evaluate(key => localStorage.getItem(key), KEY);
       assert.equal(await page.locator("#profile-name-input").inputValue(), "");
       assert.equal(await page.locator("#profile-class-input").inputValue(), "");
       await page.locator("#profile-name-input").fill("neu.pro");
-      await page.locator("#profile-class-input").fill("WGW EK2");
+      await page.locator("#profile-class-input").fill("WGW_EK2");
       await page.locator('#profile-form button[type="submit"]').click();
       state = JSON.parse(await stored(page));
       const fresh = state.profiles.find(profile => profile.id === state.currentProfileId);
-      assert.equal(fresh.name, "neu.pro"); assert.equal(fresh.className, "WGW EK2");
+      assert.equal(fresh.name, "neu.pro"); assert.equal(fresh.className, "WGW_EK2");
       assert.notEqual(fresh.id, oldProfile.id);
       assert.deepEqual(fresh.progress, {}); assert.deepEqual(fresh.nagoldEntries, []); assert.deepEqual(fresh.highlights, {});
       assert.deepEqual(state.profiles.find(profile => profile.id === "other"), otherProfile);
       // Rücksicherung bleibt auch nach der Neuanlage als normale JSON-Datei erreichbar.
-      await page.locator(".site-header .profile-button").click();
-      await page.locator("#save-manager-button").click();
+
+      await page.locator("#load-button").click({ modifiers: ["Shift"] });
       const [previous] = await Promise.all([page.waitForEvent("download"), page.locator("#import-backup-button").click()]);
       assert.deepEqual(JSON.parse(fs.readFileSync(await previous.path(), "utf8")).profile, oldProfile);
       await page.setInputFiles("#import-file", { name: "ruecksicherung.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backupFile)) });

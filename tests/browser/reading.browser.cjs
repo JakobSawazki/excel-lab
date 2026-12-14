@@ -54,6 +54,9 @@ const KEY = "excelLab.state.v1";
         assert.equal(await inputs.nth(1).isHidden(), true, "Öffnen eines gesperrten Abschnitts zeigt keinen Inhalt");
         assert.equal(await page.locator("#page-reading-check").isChecked(), false);
         assert.equal(await page.locator("#page-reading-check").isDisabled(), true);
+        await page.locator(".lesson-reading-progress").focus();
+        assert.match(await page.locator("#page-reading-tip").textContent(), /erscheint automatisch/);
+        await page.waitForFunction(() => getComputedStyle(document.querySelector("#page-reading-tip")).opacity === "1");
         if (lesson.id === "l1-2") {
           await page.locator("[data-reading-block]").first().evaluate(input => input.closest("details").querySelector("summary").scrollIntoView({ block: "start" }));
           await page.screenshot({ path: `.tmp/reading-${width}.png` });

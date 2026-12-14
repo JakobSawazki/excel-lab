@@ -49,6 +49,7 @@
     ${choices("text", "Schriftfarbe")}
     ${choices("size", "Schriftgröße")}
     <button class="button button-secondary button-full" id="options-reset" type="button">Standard wiederherstellen</button>
+    ${document.querySelector("#save-button, .lesson-page-header") ? '<button class="text-button" type="button" data-open-save-tools>Speicherdatei auswählen und verwalten</button>' : ""}
     <p class="sr-only" id="options-status" role="status"></p>
   </div>`;
   document.body.append(dialog);

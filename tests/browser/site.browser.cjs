@@ -106,7 +106,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         assert.equal(await page.evaluate((key) => localStorage.getItem(key), KEY), BROKEN, "Start darf nichts überschreiben");
         await page.locator("#profile-dialog").waitFor({ state: "visible" });
         await page.fill("#profile-name-input", "tes.pro");
-        await page.fill("#profile-class-input", "WGW EK1");
+        await page.fill("#profile-class-input", "1BK1W1");
         await page.locator("#profile-form button[type=submit]").click();
         assert.equal(await page.evaluate((key) => localStorage.getItem(key), RESCUE), BROKEN, "Rettungskopie");
         assert.equal(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).profiles[0].name, KEY), "tes.pro");
@@ -126,7 +126,7 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         }, RESCUE);
         await page.locator("#profile-dialog").waitFor({ state: "visible" });
         await page.fill("#profile-name-input", "tes.pro");
-        await page.fill("#profile-class-input", "WGW EK1");
+        await page.fill("#profile-class-input", "1BK1W1");
         await page.locator("#profile-form button[type=submit]").click();
         await page.locator("#toast-region .toast").filter({ hasText: "Nicht gespeichert" }).waitFor();
         assert.equal(await page.evaluate((key) => localStorage.getItem(key), KEY), BROKEN);
@@ -197,7 +197,8 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
           const prefix = file.slice(0, -5).replace("-", "");
           const workbook = file.slice(0, -5).toUpperCase().replace("-", ".") + ".xlsx";
           assert.equal(await page.locator(".lesson-workbook code").first().textContent(), workbook, file);
-          for (const [suffix, label] of [["", "Bonusaufgabe 1"], ["-2", "Bonusaufgabe 2"]]) {
+          assert.match(await page.locator(".lesson-workbook").textContent(), /Eine Excel-Datei pro Kapitel[\s\S]*Informatik[\s\S]*persönlichen Laufwerk/, file);
+          for (const [suffix, label] of [["", "Bonus 1"], ["-2", "Bonus 2"]]) {
             const instructions = await page.locator(`#${prefix}-bonus${suffix}-section .bonus-workbook`).textContent();
             assert.ok(instructions.includes(workbook) && instructions.includes(label), file);
           }
@@ -244,16 +245,16 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
       try {
         await page.locator("#profile-dialog").waitFor({ state: "visible" });
         await page.locator("#profile-dialog [data-close-dialog]").click();
-        await page.locator(".site-header .profile-button").click();
-        await page.locator("#save-manager-button").click();
+
+        await page.locator("#load-button").click({ modifiers: ["Shift"] });
         const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#rescue-button").click()]);
         assert.match(download.suggestedFilename(), /^\d{4}-\d\d-\d\d_Excel-Lab_Rettungskopie\.txt$/);
         assert.equal(fs.readFileSync(await download.path(), "utf8"), BROKEN);
       } finally { await context.close(); }
       const normal = await open(browser, "index.html", { state: profileState });
       try {
-        await normal.page.locator(".site-header .profile-button").click();
-        await normal.page.locator("#save-manager-button").click();
+
+        await normal.page.locator("#load-button").click({ modifiers: ["Shift"] });
         assert.equal(await normal.page.locator("#rescue-button").isHidden(), true, "ohne Rettungskopie kein Knopf");
       } finally { await normal.context.close(); }
     });
@@ -368,10 +369,10 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
       } finally { await context.close(); }
     });
 
-    await check("Druckansicht: Knopf vorhanden, alle Abschnitte offen, Navigation ausgeblendet", async () => {
+    await check("Druckansicht ohne separaten Knopf, alle Abschnitte offen, Navigation ausgeblendet", async () => {
       const { context, page } = await open(browser, "l2-1.html", { state: profileState });
       try {
-        assert.equal(await page.locator("[data-print-lesson]").count(), 1);
+        assert.equal(await page.locator("[data-print-lesson]").count(), 0);
         const before = await page.locator(".lesson-article details[open]").count();
         await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
         assert.equal(await page.locator(".lesson-article details:not([open])").count(), 0);
@@ -810,8 +811,8 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         await page.locator("#manager-dialog [data-close-dialog]").click();
         // Separate direct actions; history/tools are in the profile.
         assert.deepEqual(await page.locator(".header-actions button").evaluateAll(buttons => buttons.map(button => button.id)), ["save-button", "load-button", "theme-toggle", "options-button", "personal-notebook-button", "profile-button"]);
-        await page.locator(".site-header .profile-button").click();
-        await page.locator("#save-manager-button").click();
+
+        await page.locator("#load-button").click({ modifiers: ["Shift"] });
         assert.match(await page.locator("#save-status").innerText(), /nag\.old · WGW EK1 · 200 XP · 9 EP · 2\/27 erledigt/);
         assert.equal(await page.locator("#save-dialog .save-dialog-notes").count(), 0, "Erklärungen nur noch als Tooltip");
         assert.equal(await page.locator("#export-tip").evaluate((tip) => getComputedStyle(tip).opacity), "0");
@@ -831,8 +832,8 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         await page.evaluate((key) => { const state = JSON.parse(localStorage.getItem(key)); state.profiles[0].nagoldEntries = []; localStorage.setItem(key, JSON.stringify(state)); }, KEY);
         await page.reload();
         await page.waitForFunction(() => document.querySelector("#profile-nagold")?.textContent.trim() === "· 0 EP");
-        await page.locator(".site-header .profile-button").click();
-        await page.locator("#save-manager-button").click();
+
+        await page.locator("#load-button").click({ modifiers: ["Shift"] });
         await page.locator("#recent-load").click();
         await page.waitForFunction(() => document.querySelector("#profile-nagold").textContent.trim() === "· 9 EP");
         assert.equal((await stored()).length, 2, "Stand aus der Liste wiederhergestellt");
@@ -922,8 +923,8 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
       const state = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
       try {
         assert.deepEqual(await page.locator(".header-actions button, .header-actions a.profile-button").evaluateAll(buttons => buttons.map(button => button.id)), ["save-button", "load-button", "lesson-theme-toggle", "options-button", "personal-notebook-button", "lesson-profile-link"]);
-        await page.locator(".site-header .profile-button").click();
-        await page.locator("#save-manager-button").click();
+
+        await page.locator("#load-button").click({ modifiers: ["Shift"] });
         assert.match(await page.locator("#save-status").innerText(), /sav\.les · WGW EK1 · 200 XP · 3 EP · 2\/27 erledigt/);
         assert.equal(await page.locator("#recent-saves-box").isHidden(), true);
         const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export-button").click()]);
@@ -961,12 +962,61 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
 
         // Die Liste ist dieselbe wie auf der Startseite.
         await page.goto(base + "index.html");
-        await page.locator(".site-header .profile-button").click();
-        await page.locator("#save-manager-button").click();
+
+        await page.locator("#load-button").click({ modifiers: ["Shift"] });
         assert.equal(await page.locator("#recent-saves option").count(), 1);
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
     });
+
+    for (const [file, width] of [["index.html", 1440], ["l1-1.html", 390]]) {
+      await check("Laden: passende Sicherung vom Vortag und Leseposition ab " + file, async () => {
+        const { context, page, errors } = await open(browser, file, { state: profileState, viewport: { width, height: 900 } });
+        try {
+          await page.evaluate(key => {
+            const profile = JSON.parse(localStorage.getItem(key)).profiles[0];
+            const core = window.ExcelLabSave;
+            const position = { lessonId: "l1-2", scrollY: 500, openSections: ["grundlagen-heading", "l12-zirkelbezug"] };
+            const save = (owner, position, age) => {
+              const payload = core.buildPayload(owner, "0.39.0", position);
+              payload.exportedAt = new Date(Date.now() - age).toISOString();
+              core.remember(payload, "test.json");
+            };
+            save(profile, null, 96 * 3600000);
+            save(profile, position, 48 * 3600000);
+            save({ ...profile, name: "oth.pro" }, null, 36 * 3600000);
+            save({ ...profile, progress: {} }, null, 0);
+            window.showOpenFilePicker = () => { throw Error("Die Sicherung soll ohne Dateiauswahl laden."); };
+          }, KEY);
+          if (file === "index.html") {
+            const addStep = confirmed => page.evaluate(([key, confirmed]) => {
+              const state = JSON.parse(localStorage.getItem(key));
+              state.profiles[0].progress["l1-2"].reading = confirmed ? { "flow-introduction": true } : {};
+              localStorage.setItem(key, JSON.stringify(state));
+            }, [KEY, confirmed]);
+            await addStep(true);
+            const confirmation = page.waitForEvent("dialog");
+            const attempt = page.keyboard.press("Alt+o");
+            const warning = await confirmation;
+            assert.match(warning.message(), /weniger bestätigte Schritte/);
+            await warning.dismiss();
+            await attempt;
+            assert.equal(new URL(page.url()).pathname, "/index.html");
+            await addStep(false);
+          }
+          if (file === "index.html") await page.keyboard.press("Alt+o");
+          else await page.locator("#load-button").click();
+          await page.waitForURL(/l1-2\.html/);
+          await page.waitForFunction(() => Math.abs(scrollY - 500) <= 3);
+          assert.equal(await page.locator("#l12-zirkelbezug").evaluate(details => details.open), true);
+          assert.equal(await page.locator("#lesson-profile-name").textContent(), "tes.pro · WGW EK1");
+          await page.locator("#options-button").click();
+          await page.getByRole("button", { name: "Speicherdatei auswählen und verwalten" }).click();
+          assert.equal(await page.locator("#import-button").isVisible(), true);
+          assert.deepEqual(errors, []);
+        } finally { await context.close(); }
+      });
+    }
 
     await check("Leseposition: Kapitel und Scrollposition aus der Speicherdatei wiederherstellen", async () => {
       for (const width of [1440, 390]) {
@@ -1045,55 +1095,56 @@ const profileState = JSON.stringify({ version: 1, theme: "dark", currentProfileI
         const layout = await page.evaluate(() => { const r = (selector) => document.querySelector(selector).getBoundingClientRect(); return { card: r("#profile-list"), form: r("#profile-edit-form"), xp: r("#xp-panel"), nagold: r("#nagold-total"), certificate: r("#certificate-link") }; });
         assert.ok(layout.card.bottom <= layout.form.top && layout.form.bottom <= layout.xp.top && layout.xp.bottom <= layout.certificate.top);
         assert.ok(Math.abs(layout.xp.top - layout.nagold.top) <= 1 && Math.abs(layout.xp.height - layout.nagold.height) <= 1);
-        const edit = dialog.getByRole("button", { name: "Profilangaben bearbeiten" });
-        const submit = dialog.getByRole("button", { name: "Änderungen speichern" });
-        assert.equal(await dialog.locator("#profile-edit-class").getAttribute("readonly"), "");
-        await edit.click();
-
-        // Falsches Format: nichts gespeichert.
-        await page.locator("#profile-edit-name").fill("Falsch");
-        await submit.click();
-        assert.equal((await profiles())[0].name, "pro.les", "ungültiges Kürzel wird nicht gespeichert");
-        assert.equal(await page.locator("#profile-edit-name").evaluate((input) => input.validity.valid), false);
-
-        // Gültige Änderung: Kleinschreibung, Klasse in Großbuchstaben, Kopfzeile folgt, Fortschritt bleibt.
-        await page.locator("#profile-edit-name").fill("NEU.LES");
-        await page.locator("#profile-edit-class").fill("wgw   ek3");
-        await submit.click();
+        const name = dialog.locator("#profile-edit-name");
+        const className = dialog.locator("#profile-edit-class");
+        const editName = dialog.getByRole("button", { name: "Kürzel bearbeiten" });
+        const editClass = dialog.getByRole("button", { name: "Klassenbezeichnung bearbeiten" });
+        assert.equal(await dialog.getByRole("button", { name: "Speicherdateien", exact: true }).count(), 0);
+        assert.equal(await className.getAttribute("readonly"), "");
+        await editName.click();
+        await name.fill("Falsch");
+        await name.press("Enter");
+        assert.equal((await profiles())[0].name, "pro.les");
+        assert.equal(await name.getAttribute("aria-invalid"), "true");
+        await name.fill("NEU.LES1");
+        await name.press("Enter");
+        await editClass.click();
+        await className.fill("wgw   ek3");
+        await dialog.locator("h2").click();
+        assert.equal((await profiles())[0].className, "WGW EK1", "ungültige Änderung beim Verlassen verworfen");
+        await editClass.click();
+        await className.fill("wgw_ek3");
+        await dialog.locator("h2").click();
         const saved = (await profiles())[0];
-        assert.equal(saved.name, "neu.les");
-        assert.equal(saved.className, "WGW EK3");
+        assert.equal(saved.name, "neu.les1");
+        assert.equal(saved.className, "WGW_EK3");
         assert.equal(saved.id, "pa");
-        assert.equal(saved.progress["l1-1"].completed, true, "Fortschritt unverändert");
+        assert.equal(saved.progress["l1-1"].completed, true);
         assert.equal(saved.nagoldEntries[0].points, 3);
         assert.equal(saved.notebooks["l1-1"].text, "Meine Notiz");
-        assert.equal((await profiles())[1].name, "oth.pro", "anderes Profil unverändert");
-        await page.waitForFunction(() => /neu\.les · WGW EK3/.test(document.querySelector("#lesson-profile-name").textContent));
-        assert.match(await page.locator("#lesson-profile-status").innerText(), /aktualisiert/);
-
-        // Wechselt das Profil in einem anderen Tab, wird der offene Entwurf nicht auf das falsche Profil geschrieben.
-        await edit.click();
-        await page.locator("#profile-edit-class").fill("WGW EK9");
+        assert.equal((await profiles())[1].name, "oth.pro");
+        await page.waitForFunction(() => /neu\.les1 · WGW_EK3/.test(document.querySelector("#lesson-profile-name").textContent));
+        await editClass.click();
+        await className.fill("WGW_EK9");
         await page.evaluate((key) => { const s = JSON.parse(localStorage.getItem(key)); s.currentProfileId = "pb"; localStorage.setItem(key, JSON.stringify(s)); }, KEY);
-        await submit.click();
+        await className.press("Enter");
         const after = await profiles();
-        assert.equal(after[0].className, "WGW EK3", "erstes Profil bleibt");
-        assert.equal(after[1].className, "WGW EK2", "zweites Profil bleibt");
-        await page.waitForFunction(() => /anderes Profil ist jetzt aktiv/.test(document.querySelector("#lesson-profile-status").textContent));
-        assert.equal(await page.locator("#profile-edit-name").inputValue(), "oth.pro", "Felder zeigen das jetzt aktive Profil");
-        assert.equal(await page.locator("#profile-edit-class").inputValue(), "WGW EK2");
+        assert.equal(after[0].className, "WGW_EK3");
+        assert.equal(after[1].className, "WGW EK2");
+        assert.equal(await name.inputValue(), "oth.pro");
+        assert.equal(await className.inputValue(), "WGW EK2");
         await page.goto(base + "index.html");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator("#profile-button").click();
-        await edit.click();
-        await dialog.locator("#profile-edit-class").fill("WGW EK7");
-        await dialog.getByRole("button", { name: "Abbrechen" }).click();
-        assert.equal(await dialog.locator("#profile-edit-class").inputValue(), "WGW EK2");
-        await edit.click();
-        await dialog.locator("#profile-edit-class").fill("WGW EK8");
-        assert.equal((await profiles())[1].className, "WGW EK2");
-        await submit.click();
-        assert.equal((await profiles())[1].className, "WGW EK8");
+        await editClass.click();
+        await className.fill("WGW_EK7");
+        await className.press("Escape");
+        assert.equal(await className.inputValue(), "WGW EK2");
+        assert.equal(await dialog.evaluate(element => element.open), true);
+        await editClass.click();
+        await className.fill("WGW_EK8");
+        await className.press("Enter");
+        assert.equal((await profiles())[1].className, "WGW_EK8");
         await dialog.getByText("Profilangaben gespeichert.", { exact: true }).waitFor();
         assert.deepEqual(errors, []);
       } finally { await context.close(); }

@@ -170,15 +170,17 @@
     files.innerHTML = `<h2 id="lesson-files-heading">Zum Stundenende sichern</h2>
       <div>
         <h3>Excel-Arbeitsmappe speichern</h3>
-        <p>Wähle in Excel „Speichern unter“. Lege <code>${code}.xlsx</code> im Ordner <strong>Ergebnisse</strong> ab.</p>
+        <p>Wähle in Excel „Speichern unter“. Lege <code>${code}.xlsx</code> im Ordner <strong>Informatik</strong> auf deinem persönlichen Laufwerk ab.</p>
       </div>
       <div>
         <button type="button" class="button button-secondary button-full" data-save-progress>Excel-Lab-Lernstand sichern</button>
         <p>Die JSON-Datei enthält deinen Fortschritt, deine EP und Notizen. Lege sie dort ab, wo du sie in der nächsten Stunde wiederfindest.</p>
       </div>`;
     completionPanel.after(files);
-    const readingLabel = document.createElement("label");
-    readingLabel.className = checks[0]?.closest("label")?.className || "";
+    const readingLabel = document.createElement("div");
+    readingLabel.className = "completion-check lesson-reading-progress tip-wrap tip-start";
+    readingLabel.tabIndex = 0;
+    readingLabel.setAttribute("aria-describedby", "page-reading-tip");
     const readingCheck = document.createElement("input");
     readingCheck.type = "checkbox";
     readingCheck.id = "page-reading-check";
@@ -187,7 +189,12 @@
     const readingStatus = document.createElement("span");
     readingStatus.id = "page-reading-status";
     readingStatus.setAttribute("aria-live", "polite");
-    readingLabel.append(readingCheck, readingStatus);
+    const readingTip = document.createElement("span");
+    readingTip.id = "page-reading-tip";
+    readingTip.className = "tip";
+    readingTip.setAttribute("role", "tooltip");
+    readingTip.textContent = "Der Haken erscheint automatisch, sobald du alle Text- und Erklärblöcke bestätigt hast.";
+    readingLabel.append(readingCheck, readingStatus, readingTip);
     if (readingBlocks.length) checks[0]?.closest("label")?.before(readingLabel);
     let readingProfileId;
 
@@ -379,7 +386,7 @@
       summary.append(index, heading, icon);
       const body = make("div", "lesson-disclosure-body");
       body.append(make("p", "bonus-intro", `Freiwillig und zusätzlich: Diese Aufgabe bringt einmalig ${bonusXp} Bonus-XP. Für den Abschluss von ${code} ist sie nicht nötig.`));
-      body.append(make("p", "bonus-workbook", `Füge in deiner Arbeitsmappe ${code}.xlsx unten mit + ein neues Tabellenblatt ein. Nenne es „${item.label}“, bearbeite die Aufgabe dort und speichere dieselbe Arbeitsmappe.`));
+      body.append(make("p", "bonus-workbook", `Füge in deiner Arbeitsmappe ${code}.xlsx unten mit + ein neues Tabellenblatt ein. Nenne es „${item.key === "bonus" ? "Bonus 1" : "Bonus 2"}“, bearbeite die Aufgabe dort und speichere dieselbe Arbeitsmappe.`));
       body.append(make("p", "", bonusTask.situation));
       if (bonusTask.table) body.append(bonusTable(bonusTask.table));
       if (bonusTask.table2) body.append(bonusTable(bonusTask.table2));

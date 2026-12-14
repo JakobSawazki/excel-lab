@@ -275,6 +275,37 @@
     catch { /* Ohne freien Speicher bleibt es bei der Datei; der Download ist davon unabhängig. */ }
   }
 
+  function previousDaySave(profile, now = new Date()) {
+    if (!profile) return null;
+    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", dateStyle: "short" });
+    const today = day.format(now);
+    let latest = null;
+    let latestTime = -Infinity;
+    for (const item of recentSaves()) {
+      const owner = item.payload.profile;
+      const time = Date.parse(item.savedAt);
+      if (owner.name !== profile.name || owner.className !== profile.className ||
+          !Number.isFinite(time) || time <= latestTime || day.format(time) >= today) continue;
+      latest = item;
+      latestTime = time;
+    }
+    return latest;
+  }
+
+  function profileFieldValue(field, value) {
+    const clean = value.trim();
+    return field === "name" ? clean.toLocaleLowerCase("de") : clean.toLocaleUpperCase("de");
+  }
+
+  function profileFieldError(field, value) {
+    if (field === "name") {
+      return /^[a-zäöüß]{3}\.[a-zäöüß]{3}[0-9]{0,9}$/.test(value) ? "" :
+        "Gib dein Kürzel wie abc.xyz oder abc.xyz1 ein.";
+    }
+    return /^[\p{L}\p{N}][\p{L}\p{N}_-]{2,31}$/u.test(value) ? "" :
+      "Gib deine vollständige Klassenbezeichnung ohne Leerzeichen ein, z. B. 1BK1W1.";
+  }
+
   function describeSave(item) {
     const by = item.payload.exportedBy || {};
     const date = new Date(item.savedAt);
@@ -481,7 +512,7 @@
   // (Kürzel und Klasse) wird ersetzt statt als weiteres Profil angelegt;
   // weniger Abschlüsse nur nach Rückfrage über `confirm(text)`.
   // Ergebnis: "loaded" oder "cancelled"; ungültige Dateien werfen einen Fehler.
-  function mergeImport(state, payload, confirm) {
+  function mergeImport(state, payload, confirm, { automatic = false } = {}) {
     const imported = prepareImport(payload);
     imported.updatedAt = new Date().toISOString();
     const existing = state.profiles.find((profile) => profile.name === imported.name && profile.className === imported.className);
@@ -494,6 +525,16 @@
         incoming.splice(index, 1); return false;
       });
       const warnings = [];
+      if (automatic && Object.entries(existing.progress || {}).some(([id, step]) => {
+        if (!step || typeof step !== "object") return false;
+        const restored = imported.progress[id];
+        return (step.completed && !restored?.completed)
+          || (step.teacherChecked && !restored?.teacherChecked)
+          || (step.masteryPassed && !restored?.masteryPassed)
+          || (step.summaryRead && !restored?.summaryRead)
+          || (Array.isArray(step.checks) && step.checks.some((checked, index) => checked && !restored?.checks?.[index]))
+          || Object.entries(step.reading || {}).some(([block, read]) => read && !restored?.reading?.[block]);
+      })) warnings.push("Diese ältere Sicherung enthält weniger bestätigte Schritte als dein aktueller Browserstand.");
       if (Object.entries(existing.chapterNotes || {}).some(([id, entry]) =>
         JSON.stringify(entry) !== JSON.stringify(imported.chapterNotes?.[id]))) {
         warnings.push("Die Datei enthält andere oder weniger Einträge auf deinen Excel-Merkzetteln.");
@@ -526,7 +567,7 @@
   const isLoadShortcut = event => isFileShortcut(event, "KeyO");
 
   // One consistent pair of direct actions on homepage and every lesson.
-  // The existing management dialog remains available through the profile.
+  // Shift-click or Shift+Enter on Load opens the file management dialog.
   function bindFileActions({ save, load, openManager }) {
     const saveButton = document.querySelector("#save-button");
     if (!saveButton || saveButton.dataset.fileActionsBound) return;
@@ -538,7 +579,7 @@
     loadButton.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7V4h7l2 3h9v13H3V7Z"/><path d="M3 7h7l2 2h9M12 12v5m-3-3 3 3 3-3"/></svg>';
     saveButton.after(loadButton);
     for (const [button, label, shortcut, action] of [
-      [saveButton, "Speichern", "Alt+S", save], [loadButton, "Laden", "Alt+O", load]
+      [saveButton, "Speichern", "Alt+S", save], [loadButton, "Laden", "Alt+O", event => event.shiftKey ? openManager() : load()]
     ]) {
       const text = `${label} · ${shortcut}`;
       button.title = text;
@@ -553,30 +594,18 @@
       tip.className = "tip";
       tip.id = `${button.id}-tip`;
       tip.setAttribute("role", "tooltip");
-      tip.textContent = text;
+      tip.textContent = button === loadButton ? text + " · Umschalt+Klick oder Umschalt+Enter für Speicherdateien" : text;
       button.setAttribute("aria-describedby", tip.id);
       wrapper.append(tip);
       button.addEventListener("click", action);
     }
     const themeButton = saveButton.closest(".header-actions")?.querySelector("#theme-toggle, #lesson-theme-toggle");
     if (themeButton) loadButton.closest(".file-action").after(themeButton);
-    const manager = document.querySelector("#manager-dialog");
-    const tools = document.createElement("button");
-    tools.id = "save-manager-button";
-    tools.type = "button";
-    tools.className = "button button-secondary";
-    tools.textContent = "Speicherdateien";
-    tools.title = "Zuletzt gespeicherte Stände und Datei-Werkzeuge";
-    tools.setAttribute("aria-haspopup", "dialog");
-    tools.setAttribute("aria-controls", "save-dialog");
-    tools.addEventListener("click", () => {
-      manager?.close();
+    document.addEventListener("click", event => {
+      if (!event.target.closest("[data-open-save-tools]")) return;
+      document.querySelector("#options-dialog")?.close();
       openManager();
-      document.querySelector("#save-dialog")?.addEventListener("close", () => {
-        document.querySelector(".site-header .profile-button")?.focus({ preventScroll: true });
-      }, { once: true });
     });
-    manager?.querySelector("#certificate-link")?.before(tools);
     document.addEventListener("keydown", event => {
       const action = isSaveShortcut(event) ? save : isLoadShortcut(event) ? load : null;
       if (!action) return;
@@ -600,7 +629,7 @@
     NOTE_LIMIT, normalizeChapterNotes,
     NOTEBOOK_LIMITS, NOTEBOOK_COLORS, NOTEBOOK_SIZES, NOTEBOOK_TEXT_STYLES, normalizeNotebook,
     FORMAT, SAVES_KEY, DEVICE_KEY, LESSON_XP, createId, deviceId, completedCount, bonusSolved, xpStats, xp, normalizeProfile,
-    buildPayload, fileName, recentSaves, remember, describeSave, describeLoadedProfile, nextLessonAction, download, mergeImport, isSaveShortcut, isLoadShortcut, bindFileActions, notify, normalizeHighlights, MARK_COLORS,
+    buildPayload, fileName, recentSaves, remember, previousDaySave, profileFieldValue, profileFieldError, describeSave, describeLoadedProfile, nextLessonAction, download, mergeImport, isSaveShortcut, isLoadShortcut, bindFileActions, notify, normalizeHighlights, MARK_COLORS,
     MAX_FILE_BYTES, IMPORT_BACKUP_KEY, readFile, prepareImport, persistImport, upgradePayload, bindUpgradeControl,
     resumeLoadedPosition, takeReadingPosition
   });

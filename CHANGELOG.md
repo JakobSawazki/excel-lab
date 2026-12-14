@@ -4,6 +4,15 @@ Ein Absatz je Veröffentlichung, neueste zuerst. Einzelheiten zu jeder Änderung
 [`documentation/documentation.md`](documentation/documentation.md) (Taskstatus) und in
 [`documentation/claude2codex.md`](documentation/claude2codex.md).
 
+## 0.40.0 – 2026-12-14
+
+- Hell- und Dunkelmodus mit klareren Textkontrasten, ruhigen Flächen und flacheren Schaltflächen.
+- Lernpfad auf kleinen Bildschirmen oben erreichbar. Das Menü bündelt Formelsammlung und Quellen.
+- Dezente Glasoptik für Navigation, Schaltflächen und Dialoge. Alle 27 Kapitel starten direkt unter der Pfadleiste.
+- Kürzel und Klasse lassen sich im Profil einzeln bearbeiten. Beim Laden kann Excel-Lab eine passende frühere Sicherung anbieten.
+- Eine Excel-Datei pro Kapitel im Ordner Informatik. In L1.2 übst du Zellbezüge direkt am Heftkauf.
+- Konzeption und Entwicklung im Impressum ausgewiesen.
+
 ## 0.39.0 – 2026-12-07
 
 Beim Speichern in einer Lerneinheit merkt sich Excel-Lab Kapitel, Leseposition und aufgeklappte Abschnitte. Der Radierer bleibt nach der Auswahl aktiv und lässt sich mit Esc oder einem erneuten Klick ausschalten. In L1.2 erklärt eine aufklappbare Hilfe den Zirkelbezug. Neben dem Logo im Seitenfuß steht die aktuelle Version.

@@ -95,15 +95,15 @@ const asFile = payload => ({ name: "alte-speicherdatei.json", mimeType: "applica
         await invalidChooser.setFiles({ name: "ungueltig.json", mimeType: "application/json", buffer: Buffer.from("not json") });
         await page.waitForFunction(() => /kein lesbares JSON/.test(document.querySelector("#toast-region").textContent));
         assert.equal(await page.evaluate(KEY => localStorage.getItem(KEY), KEY), afterFallback, "bad files never overwrite progress");
-        // History, upgrade and recovery remain available through a real profile click.
-        await page.locator(".site-header .profile-button").click();
-        await page.locator("#save-manager-button").click();
+        // History, upgrade and recovery remain available from the Load action.
+
+        await page.locator("#load-button").click({ modifiers: ["Shift"] });
         assert.equal(await page.locator("#save-dialog").evaluate(dialog => dialog.open), true);
         assert.equal(await page.locator("#manager-dialog").evaluate(dialog => dialog.open), false);
         assert.equal(await page.locator("#upgrade-save-button").isVisible(), true);
         assert.equal(await page.locator("#import-backup-button").isVisible(), true);
         await page.keyboard.press("Escape");
-        assert.equal(await page.locator(".site-header .profile-button").evaluate(button => document.activeElement === button), true);
+        assert.equal(await page.locator("#load-button").evaluate(button => document.activeElement === button), true);
         // A download creation error is visible even with no open file dialog.
         await page.evaluate(() => { URL.createObjectURL = () => { throw new Error("Test: Download gesperrt"); }; });
         await page.locator("#save-button").click();
@@ -111,10 +111,13 @@ const asFile = payload => ({ name: "alte-speicherdatei.json", mimeType: "applica
         assert.equal(await page.evaluate(KEY => localStorage.getItem(KEY), KEY), afterFallback);
         assert.deepEqual(errors, []);
         await page.locator("#toast-region").evaluate(region => region.replaceChildren());
-        await page.locator("#save-button").hover();
-        await page.waitForFunction(() => getComputedStyle(document.querySelector("#save-button-tip")).opacity === "1");
-        const tipBounds = await page.locator("#save-button-tip").boundingBox();
-        assert.ok(tipBounds.x >= 0 && tipBounds.y >= 0 && tipBounds.x + tipBounds.width <= width + 1, "shortcut tooltip fits viewport");
+        for (const id of ["save-button", "load-button"]) {
+          await page.locator("#" + id).hover();
+          await page.waitForFunction(id => getComputedStyle(document.getElementById(id + "-tip")).opacity === "1", id);
+          const tipBounds = await page.locator("#" + id + "-tip").boundingBox();
+          assert.ok(tipBounds.x >= 0 && tipBounds.y >= 0 && tipBounds.x + tipBounds.width <= width + 1,
+            `shortcut tooltip fits viewport: ${file} / ${width} / ${id} / ${JSON.stringify(tipBounds)}`);
+        }
         if (file === "l1-2.html" && [1440, 390].includes(width)) await page.screenshot({ path: `.tmp/direct-files-${width}.png` });
         console.log(`PASS ${file} / ${width}: direct icons, Alt+S/O, old files, picker/cancel/fallback, tools and errors`);
       } finally { await context.close(); }

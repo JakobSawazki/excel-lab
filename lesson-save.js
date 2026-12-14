@@ -113,9 +113,9 @@
       return true;
     } catch(error) { message(error.message||"Die Speicherdatei konnte nicht erstellt werden."); return false; }
   }
-  function applyPayload(payload) {
+  function applyPayload(payload, automatic = false) {
     const state=readState();
-    if(core.mergeImport(state,payload,(question)=>window.confirm(question))==="cancelled") { message("Laden abgebrochen. Dein Lernstand ist unverändert."); return; }
+    if(core.mergeImport(state,payload,(question)=>window.confirm(question), { automatic })==="cancelled") { message("Laden abgebrochen. Dein Lernstand ist unverändert."); return; }
     // Only announce success after the persistent write actually succeeded.
     core.persistImport(state);
     window.dispatchEvent(new StorageEvent("storage",{key:KEY,storageArea:localStorage}));
@@ -139,7 +139,14 @@
       if(handle) await importFile(await handle.getFile());
     } catch(error) {if(error.name!=="AbortError") $("#import-file").click();}
   }
-  core.bindFileActions({ save: exportProgress, load: pickFile, openManager: () => { message("");render();if(!dialog.open) dialog.showModal(); } });
+  function loadLatestProgress() {
+    try {
+      const item = core.previousDaySave(current(readState()));
+      if (!item) return pickFile();
+      applyPayload(item.payload, true);
+    } catch (error) { message(error.message || "Der Speicherstand konnte nicht geladen werden."); }
+  }
+  core.bindFileActions({ save: exportProgress, load: loadLatestProgress, openManager: () => { message("");render();if(!dialog.open) dialog.showModal(); } });
   $(".dialog-close").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("click",event=>{if(event.target===dialog) dialog.close();});
   $("#export-button").addEventListener("click",exportProgress);
